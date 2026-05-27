@@ -1,0 +1,695 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="detail-container">
+    <div class="detail-header">
+        <div class="header-left">
+            <div class="bug-badge">
+                <span class="badge-id">#{{ bug.id }}</span>
+                <span class="severity-tag {{ Bug.get_severity_class(bug.severity) }}">
+                    {{ Bug.get_severity_text(bug.severity) }}
+                </span>
+            </div>
+            <h1>{{ bug.title }}</h1>
+        </div>
+        <div class="header-actions">
+            <a href="/bugs/{{ bug.id }}/edit" class="btn-edit">
+                <i class="fas fa-edit"></i> 编辑
+            </a>
+        </div>
+    </div>
+
+    <div class="detail-content">
+        <div class="main-section">
+            <div class="info-card">
+                <div class="card-header">
+                    <h3><i class="fas fa-info-circle"></i> Bug信息</h3>
+                </div>
+                <div class="card-body">
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <label>状态</label>
+                            <span class="status-tag {{ Bug.get_status_class(bug.status) }}">
+                                {{ Bug.get_status_text(bug.status) }}
+                            </span>
+                        </div>
+                        <div class="info-item">
+                            <label>严重程度</label>
+                            <span class="severity-tag {{ Bug.get_severity_class(bug.severity) }}">
+                                {{ Bug.get_severity_text(bug.severity) }}
+                            </span>
+                        </div>
+                        <div class="info-item">
+                            <label>报告人</label>
+                            <span>{{ bug.reporter_real_name or bug.reporter_name or '-' }}</span>
+                        </div>
+                        <div class="info-item">
+                            <label>处理人</label>
+                            <span>{{ bug.assignee_real_name or bug.assignee_name or '-' }}</span>
+                        </div>
+                        <div class="info-item">
+                            <label>关联任务</label>
+                            <span>
+                                {% if bug.task_desc %}
+                                {{ bug.task_desc[:30] }}{% if bug.task_desc|length > 30 %}...{% endif %}
+                                {% else %}
+                                -
+                                {% endif %}
+                            </span>
+                        </div>
+                        <div class="info-item">
+                            <label>创建时间</label>
+                            <span>{{ bug.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</span>
+                        </div>
+                        {% if bug.fixed_at %}
+                        <div class="info-item">
+                            <label>修复时间</label>
+                            <span>{{ bug.fixed_at.strftime('%Y-%m-%d %H:%M:%S') }}</span>
+                        </div>
+                        {% endif %}
+                        {% if bug.closed_at %}
+                        <div class="info-item">
+                            <label>关闭时间</label>
+                            <span>{{ bug.closed_at.strftime('%Y-%m-%d %H:%M:%S') }}</span>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="desc-card">
+                <div class="card-header">
+                    <h3><i class="fas fa-file-text"></i> Bug描述</h3>
+                </div>
+                <div class="card-body">
+                    <p>{{ bug.description or '暂无描述' }}</p>
+                </div>
+            </div>
+
+            <div class="action-card">
+                <div class="card-header">
+                    <h3><i class="fas fa-clipboard-list"></i> 快速操作</h3>
+                </div>
+                <div class="card-body">
+                    <div class="action-buttons">
+                        {% if bug.status == 0 %}
+                        <button class="action-btn btn-start" onclick="executeAction('start')">
+                            <i class="fas fa-play"></i> 开始修复
+                        </button>
+                        {% endif %}
+                        {% if bug.status == 1 %}
+                        <button class="action-btn btn-complete" onclick="executeAction('complete')">
+                            <i class="fas fa-check-circle"></i> 完成修复
+                        </button>
+                        {% endif %}
+                        {% if bug.status == 2 %}
+                        <button class="action-btn btn-close" onclick="executeAction('close')">
+                            <i class="fas fa-lock"></i> 关闭Bug
+                        </button>
+                        {% endif %}
+                        {% if bug.status == 3 %}
+                        <button class="action-btn btn-reopen" onclick="executeAction('reopen')">
+                            <i class="fas fa-unlock"></i> 重新打开
+                        </button>
+                        {% endif %}
+                        {% if not bug.assignee_id %}
+                        <button class="action-btn btn-assign" onclick="executeAssign()">
+                            <i class="fas fa-user-plus"></i> 分配处理人
+                        </button>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="side-section">
+            <div class="history-card">
+                <div class="card-header">
+                    <h3><i class="fas fa-history"></i> 状态流转历史</h3>
+                </div>
+                <div class="card-body">
+                    {% if history %}
+                    <div class="timeline">
+                        {% for record in history %}
+                        <div class="timeline-item">
+                            <div class="timeline-dot {{ record.action.lower().replace('_', '-') }}"></div>
+                            <div class="timeline-content">
+                                <div class="timeline-header">
+                                    <span class="action-label">{{ Bug.get_action_text(record.action) }}</span>
+                                    <span class="timeline-time">{{ record.created_at.strftime('%Y-%m-%d %H:%M') }}</span>
+                                </div>
+                                <div class="timeline-body">
+                                    {% if record.action == 'CREATE' %}
+                                    <p>Bug已创建</p>
+                                    {% elif record.action == 'ASSIGN' %}
+                                    <p>分配给 {{ record.comment.split(' - ')[0].replace('分配给 ', '') }}</p>
+                                    {% elif record.old_status is not none %}
+                                    <p>{{ Bug.get_status_text(record.old_status) }} → {{ Bug.get_status_text(record.new_status) }}</p>
+                                    {% endif %}
+                                    {% if record.comment and record.action not in ['CREATE', 'ASSIGN'] %}
+                                    <p class="timeline-comment">{{ record.comment }}</p>
+                                    {% endif %}
+                                </div>
+                                <div class="timeline-operator">
+                                    {{ record.operator_real_name or record.operator_name or '未知' }}
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="empty-history">
+                        <i class="fas fa-history"></i>
+                        <p>暂无流转记录</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="life-cycle-section">
+        <div class="card-header">
+            <h3><i class="fas fa-route"></i> Bug生命周期</h3>
+        </div>
+        <div class="life-cycle">
+            <div class="cycle-step {{ 'active' if bug.status >= 0 else '' }} {{ 'current' if bug.status == 0 else '' }}">
+                <div class="step-icon">
+                    <i class="fas fa-plus-circle"></i>
+                </div>
+                <div class="step-label">新建</div>
+                <div class="step-desc">报告Bug</div>
+            </div>
+            <div class="cycle-arrow {{ 'active' if bug.status >= 1 else '' }}">
+                <i class="fas fa-arrow-right"></i>
+            </div>
+            <div class="cycle-step {{ 'active' if bug.status >= 1 else '' }} {{ 'current' if bug.status == 1 else '' }}">
+                <div class="step-icon">
+                    <i class="fas fa-wrench"></i>
+                </div>
+                <div class="step-label">修复中</div>
+                <div class="step-desc">处理Bug</div>
+            </div>
+            <div class="cycle-arrow {{ 'active' if bug.status >= 2 else '' }}">
+                <i class="fas fa-arrow-right"></i>
+            </div>
+            <div class="cycle-step {{ 'active' if bug.status >= 2 else '' }} {{ 'current' if bug.status == 2 else '' }}">
+                <div class="step-icon">
+                    <i class="fas fa-check-circle"></i>
+                </div>
+                <div class="step-label">已修复</div>
+                <div class="step-desc">修复完成</div>
+            </div>
+            <div class="cycle-arrow {{ 'active' if bug.status >= 3 else '' }}">
+                <i class="fas fa-arrow-right"></i>
+            </div>
+            <div class="cycle-step {{ 'active' if bug.status >= 3 else '' }} {{ 'current' if bug.status == 3 else '' }}">
+                <div class="step-icon">
+                    <i class="fas fa-lock"></i>
+                </div>
+                <div class="step-label">已关闭</div>
+                <div class="step-desc">闭环消亡</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.detail-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 24px;
+}
+
+.detail-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 24px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid #f0f2f5;
+}
+
+.header-left {
+    flex: 1;
+}
+
+.bug-badge {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.badge-id {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #ef4444;
+}
+
+.severity-tag {
+    padding: 4px 12px;
+    border-radius: 12px;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.severity-critical { background: #fee2e2; color: #dc2626; }
+.severity-high { background: #fff7ed; color: #ea580c; }
+.severity-medium { background: #fefce8; color: #ca8a04; }
+.severity-low { background: #f0f9ff; color: #0369a1; }
+
+.header-left h1 {
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: #1a1f36;
+    margin: 0;
+}
+
+.header-actions {
+    display: flex;
+    gap: 12px;
+}
+
+.btn-edit {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    color: #666;
+    text-decoration: none;
+    font-size: 0.9rem;
+}
+
+.btn-edit:hover {
+    background: #f8fafc;
+}
+
+.detail-content {
+    display: grid;
+    grid-template-columns: 1fr 380px;
+    gap: 20px;
+}
+
+.main-section {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.info-card, .desc-card, .action-card, .history-card {
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    overflow: hidden;
+}
+
+.card-header {
+    padding: 16px 20px;
+    background: #fafbfc;
+    border-bottom: 1px solid #f0f2f5;
+}
+
+.card-header h3 {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #1a1f36;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.card-header h3 i {
+    color: #ef4444;
+}
+
+.card-body {
+    padding: 20px;
+}
+
+.info-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+}
+
+.info-item {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.info-item label {
+    font-size: 0.825rem;
+    color: #6c757d;
+    font-weight: 500;
+}
+
+.info-item span {
+    font-size: 0.9rem;
+    color: #1a1f36;
+}
+
+.status-tag {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 12px;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.status-tag.pending { background: #fef3c7; color: #d97706; }
+.status-tag.fixing { background: #e0e7ff; color: #6366f1; }
+.status-tag.fixed { background: #d1fae5; color: #059669; }
+.status-tag.closed { background: #f3f4f6; color: #6b7280; }
+
+.desc-card p {
+    margin: 0;
+    line-height: 1.7;
+    color: #495057;
+    font-size: 0.95rem;
+}
+
+.action-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.action-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.action-btn.btn-start {
+    background: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%);
+    color: white;
+}
+
+.action-btn.btn-complete {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    color: white;
+}
+
+.action-btn.btn-close {
+    background: linear-gradient(135deg, #6b7280 0%, #4b5563 100%);
+    color: white;
+}
+
+.action-btn.btn-reopen {
+    background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+    color: white;
+}
+
+.action-btn.btn-assign {
+    background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+    color: white;
+}
+
+.action-btn:hover {
+    transform: translateY(-1px);
+    opacity: 0.9;
+}
+
+.timeline {
+    padding-left: 12px;
+}
+
+.timeline-item {
+    position: relative;
+    padding-left: 28px;
+    padding-bottom: 20px;
+    border-left: 2px solid #e2e8f0;
+    margin-left: 6px;
+}
+
+.timeline-item:last-child {
+    padding-bottom: 0;
+}
+
+.timeline-dot {
+    position: absolute;
+    left: -6px;
+    top: 4px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #64748b;
+}
+
+.timeline-dot.create { background: #ef4444; }
+.timeline-dot.assign { background: #3b82f6; }
+.timeline-dot.start-fix { background: #8b5cf6; }
+.timeline-dot.complete-fix { background: #10b981; }
+.timeline-dot.close { background: #6b7280; }
+.timeline-dot.reopen { background: #f59e0b; }
+
+.timeline-content {
+    background: #fafbfc;
+    padding: 12px;
+    border-radius: 8px;
+}
+
+.timeline-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+}
+
+.action-label {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #1a1f36;
+}
+
+.timeline-time {
+    font-size: 0.775rem;
+    color: #9ca3af;
+}
+
+.timeline-body p {
+    margin: 4px 0;
+    font-size: 0.875rem;
+    color: #495057;
+}
+
+.timeline-comment {
+    color: #6c757d;
+    font-style: italic;
+    font-size: 0.825rem;
+    margin-top: 8px !important;
+    padding-top: 8px;
+    border-top: 1px dashed #e2e8f0;
+}
+
+.timeline-operator {
+    font-size: 0.8rem;
+    color: #9ca3af;
+    margin-top: 8px;
+}
+
+.empty-history {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 40px 20px;
+    color: #9ca3af;
+}
+
+.empty-history i {
+    font-size: 2.5rem;
+    margin-bottom: 10px;
+    opacity: 0.5;
+}
+
+.life-cycle-section {
+    margin-top: 24px;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    padding: 20px;
+}
+
+.life-cycle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    padding: 20px 0;
+}
+
+.cycle-step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 16px 24px;
+    border-radius: 12px;
+    background: #f8fafc;
+    opacity: 0.4;
+    transition: all 0.3s;
+}
+
+.cycle-step.active {
+    opacity: 1;
+    background: #f1f5f9;
+}
+
+.cycle-step.current {
+    background: #fef2f2;
+    box-shadow: 0 4px 12px rgba(239, 68, 68, 0.15);
+    transform: scale(1.05);
+}
+
+.step-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+    margin-bottom: 10px;
+    background: #e2e8f0;
+    color: #64748b;
+}
+
+.cycle-step.active .step-icon {
+    background: #ef4444;
+    color: white;
+}
+
+.cycle-step.current .step-icon {
+    background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+}
+
+.step-label {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #1a1f36;
+}
+
+.step-desc {
+    font-size: 0.775rem;
+    color: #9ca3af;
+    margin-top: 4px;
+}
+
+.cycle-arrow {
+    display: flex;
+    align-items: center;
+    padding: 0 8px;
+    color: #cbd5e1;
+    opacity: 0.4;
+}
+
+.cycle-arrow.active {
+    opacity: 1;
+    color: #ef4444;
+}
+
+@media (max-width: 900px) {
+    .detail-content {
+        grid-template-columns: 1fr;
+    }
+    
+    .info-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .life-cycle {
+        flex-wrap: wrap;
+    }
+    
+    .cycle-step {
+        padding: 12px 16px;
+    }
+}
+</style>
+
+<script>
+async function executeAction(action) {
+    const confirmMsg = {
+        'start': '确定要开始修复此Bug吗？',
+        'complete': '确定要完成修复此Bug吗？',
+        'close': '确定要关闭此Bug吗？',
+        'reopen': '确定要重新打开此Bug吗？'
+    };
+    
+    if (!confirm(confirmMsg[action])) return;
+    
+    const comment = prompt('添加备注（可选）：');
+    
+    const url = `/bugs/{{ bug.id }}/${action}`;
+    
+    try {
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ comment })
+        });
+        const result = await response.json();
+        
+        if (result.code === 0) {
+            alert(result.message);
+            window.location.reload();
+        } else {
+            alert(result.message);
+        }
+    } catch (error) {
+        alert('操作失败，请稍后重试');
+    }
+}
+
+async function executeAssign() {
+    const users = [
+        {% for user in users %}
+        { id: {{ user.id }}, name: '{{ user.real_name or user.username }}' },
+        {% endfor %}
+    ];
+    
+    const options = users.map(u => `${u.id}: ${u.name}`).join('\n');
+    const input = prompt('请输入处理人ID：\n' + options);
+    
+    if (input === null) return;
+    
+    const assigneeId = parseInt(input);
+    if (isNaN(assigneeId) || !users.some(u => u.id === assigneeId)) {
+        alert('无效的处理人ID');
+        return;
+    }
+    
+    const comment = prompt('添加备注（可选）：');
+    
+    try {
+        const response = await fetch(`/bugs/{{ bug.id }}/assign`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ assignee_id: assigneeId, comment })
+        });
+        const result = await response.json();
+        
+        if (result.code === 0) {
+            alert(result.message);
+            window.location.reload();
+        } else {
+            alert(result.message);
+        }
+    } catch (error) {
+        alert('操作失败，请稍后重试');
+    }
+}
+</script>
+{% endblock %}

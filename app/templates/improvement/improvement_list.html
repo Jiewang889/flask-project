@@ -1,0 +1,712 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="imp-container">
+    <div class="page-header">
+        <div class="header-left">
+            <h1><i class="fas fa-lightbulb"></i> 改进建议</h1>
+            <p>收集和管理任务改进建议</p>
+        </div>
+        <a href="/improvements/new" class="create-btn">
+            <i class="fas fa-plus"></i>
+            提交建议
+        </a>
+    </div>
+
+    <div class="summary-section">
+        <div class="summary-card">
+            <div class="summary-item">
+                <div class="summary-icon total">
+                    <i class="fas fa-lightbulb"></i>
+                </div>
+                <div class="summary-info">
+                    <span class="summary-value">{{ summary.total }}</span>
+                    <span class="summary-label">建议总数</span>
+                </div>
+            </div>
+            <div class="summary-item">
+                <div class="summary-icon pending">
+                    <i class="fas fa-clock"></i>
+                </div>
+                <div class="summary-info">
+                    <span class="summary-value">{{ summary.pending }}</span>
+                    <span class="summary-label">待评估</span>
+                </div>
+            </div>
+            <div class="summary-item">
+                <div class="summary-icon accepted">
+                    <i class="fas fa-thumbs-up"></i>
+                </div>
+                <div class="summary-info">
+                    <span class="summary-value">{{ summary.accepted }}</span>
+                    <span class="summary-label">已采纳</span>
+                </div>
+            </div>
+            <div class="summary-item">
+                <div class="summary-icon implemented">
+                    <i class="fas fa-check-circle"></i>
+                </div>
+                <div class="summary-info">
+                    <span class="summary-value">{{ summary.implemented }} ({{ summary.implement_rate }}%)</span>
+                    <span class="summary-label">已实施</span>
+                </div>
+            </div>
+            <div class="summary-item">
+                <div class="summary-icon feature">
+                    <i class="fas fa-feather"></i>
+                </div>
+                <div class="summary-info">
+                    <span class="summary-value">{{ summary.feature }}</span>
+                    <span class="summary-label">功能改进</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="filter-section">
+        <div class="filter-header">
+            <h3><i class="fas fa-filter"></i> 筛选条件</h3>
+            <div class="filter-toggle" id="filterToggle">
+                <i class="fas fa-chevron-down"></i>
+            </div>
+        </div>
+        <form method="get" action="/improvements" id="filterForm" class="filter-content">
+            <div class="filter-grid">
+                <div class="filter-group">
+                    <label><i class="fas fa-flag"></i> 状态</label>
+                    <select name="status" class="filter-select">
+                        <option value="">全部状态</option>
+                        <option value="0" {% if status == 0 %}selected{% endif %}>待评估</option>
+                        <option value="1" {% if status == 1 %}selected{% endif %}>已采纳</option>
+                        <option value="2" {% if status == 2 %}selected{% endif %}>已实施</option>
+                        <option value="3" {% if status == 3 %}selected{% endif %}>已拒绝</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label><i class="fas fa-tag"></i> 分类</label>
+                    <select name="category" class="filter-select">
+                        <option value="">全部分类</option>
+                        <option value="0" {% if category == 0 %}selected{% endif %}>功能改进</option>
+                        <option value="1" {% if category == 1 %}selected{% endif %}>性能优化</option>
+                        <option value="2" {% if category == 2 %}selected{% endif %}>用户体验</option>
+                        <option value="3" {% if category == 3 %}selected{% endif %}>代码质量</option>
+                        <option value="4" {% if category == 4 %}selected{% endif %}>安全改进</option>
+                    </select>
+                </div>
+            </div>
+            <div class="filter-actions">
+                <a href="/improvements" class="btn-reset">
+                    <i class="fas fa-undo"></i> 重置
+                </a>
+                <button type="submit" class="btn-search">
+                    <i class="fas fa-search"></i> 查询
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <div class="content-card">
+        <div class="card-head">
+            <div class="card-title">
+                <i class="fas fa-list"></i>
+                <span>建议列表</span>
+                <span class="count-badge">{{ total }} 条记录</span>
+            </div>
+        </div>
+        <div class="table-wrapper">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>标题</th>
+                        <th>分类</th>
+                        <th>关联任务</th>
+                        <th>提议人</th>
+                        <th>负责人</th>
+                        <th>状态</th>
+                        <th>创建时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if improvements %}
+                    {% for imp in improvements %}
+                    <tr>
+                        <td class="id-cell">{{ imp.id }}</td>
+                        <td class="title-cell" title="{{ imp.title }}">
+                            {{ imp.title[:30] }}{% if imp.title|length > 30 %}...{% endif %}
+                            {% if imp.attachment %}
+                            <span class="has-attach" title="有附件"><i class="fas fa-paperclip"></i></span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="category-tag {{ 'category-feature' if imp.category == 0 else 'category-performance' if imp.category == 1 else 'category-ux' if imp.category == 2 else 'category-code' if imp.category == 3 else 'category-security' }}">
+                                {{ '功能改进' if imp.category == 0 else '性能优化' if imp.category == 1 else '用户体验' if imp.category == 2 else '代码质量' if imp.category == 3 else '安全改进' }}
+                            </span>
+                        </td>
+                        <td class="task-cell">
+                            {% if imp.task_desc %}
+                            <span title="{{ imp.task_desc }}">{{ imp.task_desc[:20] }}{% if imp.task_desc|length > 20 %}...{% endif %}</span>
+                            {% else %}
+                            <span class="no-task">-</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ imp.proposer_real_name or imp.proposer_name or '-' }}</td>
+                        <td>{{ imp.assignee_real_name or imp.assignee_name or '-' }}</td>
+                        <td>
+                            <span class="status-tag {{ 'pending' if imp.status == 0 else 'accepted' if imp.status == 1 else 'implemented' if imp.status == 2 else 'rejected' }}">
+                                {{ '待评估' if imp.status == 0 else '已采纳' if imp.status == 1 else '已实施' if imp.status == 2 else '已拒绝' }}
+                            </span>
+                        </td>
+                        <td>{{ imp.created_at.strftime('%Y-%m-%d %H:%M') if imp.created_at else '-' }}</td>
+                        <td class="action-cell">
+                            <a href="/improvements/{{ imp.id }}" class="btn-icon edit" title="编辑">
+                                <i class="fas fa-edit"></i>
+                            </a>
+                            {% if imp.status != 2 %}
+                            <button class="btn-icon delete" onclick="deleteImprovement({{ imp.id }})" title="删除">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    {% else %}
+                    <tr>
+                        <td colspan="9" class="empty-cell">
+                            <div class="empty-state">
+                                <i class="fas fa-lightbulb"></i>
+                                <p>暂无改进建议</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<style>
+.imp-container {
+    padding: 24px 32px;
+    max-width: 1400px;
+    margin: 0 auto;
+}
+
+.page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 24px;
+}
+
+.header-left h1 {
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: #1a1f36;
+    margin: 0 0 4px 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.header-left h1 i {
+    color: #f59e0b;
+}
+
+.header-left p {
+    color: #6c757d;
+    font-size: 0.875rem;
+    margin: 0;
+}
+
+.create-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+    color: white;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    text-decoration: none;
+    transition: all 0.3s;
+    box-shadow: 0 2px 8px rgba(245, 158, 11, 0.3);
+}
+
+.create-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(245, 158, 11, 0.4);
+}
+
+.summary-section {
+    margin-bottom: 20px;
+}
+
+.summary-card {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 16px;
+}
+
+.summary-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: white;
+    padding: 20px;
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.summary-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+    color: white;
+}
+
+.summary-icon.total {
+    background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+}
+
+.summary-icon.pending {
+    background: linear-gradient(135deg, #6b7280 0%, #4b5563 100%);
+}
+
+.summary-icon.accepted {
+    background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+}
+
+.summary-icon.implemented {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+}
+
+.summary-icon.feature {
+    background: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%);
+}
+
+.summary-info {
+    display: flex;
+    flex-direction: column;
+}
+
+.summary-value {
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: #1a1f36;
+}
+
+.summary-label {
+    font-size: 0.825rem;
+    color: #6c757d;
+}
+
+.filter-section {
+    background: white;
+    border-radius: 12px;
+    margin-bottom: 20px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    overflow: hidden;
+}
+
+.filter-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 24px;
+    background: linear-gradient(135deg, #fffbeb 0%, #fafbfc 100%);
+    border-bottom: 1px solid #e9ecef;
+    cursor: pointer;
+}
+
+.filter-header h3 {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #1a1f36;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.filter-header h3 i {
+    color: #f59e0b;
+}
+
+.filter-toggle {
+    width: 28px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    background: #f0f2f5;
+    color: #6c757d;
+    transition: all 0.3s;
+}
+
+.filter-toggle:hover {
+    background: #e2e8f0;
+}
+
+.filter-content {
+    padding: 20px 24px;
+}
+
+.filter-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 18px;
+    margin-bottom: 20px;
+}
+
+.filter-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.filter-group label {
+    font-size: 0.825rem;
+    color: #495057;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.filter-select {
+    padding: 10px 14px;
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+    font-size: 0.875rem;
+    color: #1a1f36;
+    background: #fafbfc;
+    cursor: pointer;
+}
+
+.filter-select:focus {
+    outline: none;
+    border-color: #f59e0b;
+    background: white;
+}
+
+.filter-actions {
+    display: flex;
+    gap: 12px;
+    justify-content: flex-end;
+    padding-top: 8px;
+    border-top: 1px solid #f0f2f5;
+}
+
+.btn-search,
+.btn-reset {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    text-decoration: none;
+}
+
+.btn-search {
+    background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+    color: white;
+    border: none;
+}
+
+.btn-reset {
+    background: white;
+    color: #6c757d;
+    border: 1px solid #dee2e6;
+}
+
+.content-card {
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    overflow: hidden;
+}
+
+.card-head {
+    padding: 16px 20px;
+    border-bottom: 1px solid #f0f2f5;
+    background: #fafbfc;
+}
+
+.card-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #1a1f36;
+}
+
+.card-title i {
+    color: #f59e0b;
+}
+
+.count-badge {
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: #6c757d;
+    background: #f0f2f5;
+    padding: 2px 10px;
+    border-radius: 10px;
+}
+
+.table-wrapper {
+    overflow-x: auto;
+}
+
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.data-table th {
+    padding: 12px 16px;
+    text-align: left;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #6c757d;
+    background: #f8f9fa;
+    border-bottom: 2px solid #e9ecef;
+}
+
+.data-table td {
+    padding: 12px 16px;
+    border-bottom: 1px solid #f0f2f5;
+    font-size: 0.875rem;
+    color: #495057;
+}
+
+.data-table tr:hover td {
+    background: #fafbfc;
+}
+
+.id-cell {
+    font-weight: 600;
+    color: #f59e0b;
+}
+
+.title-cell {
+    max-width: 200px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.has-attach {
+    margin-left: 6px;
+    color: #f59e0b;
+    font-size: 0.75rem;
+}
+
+.category-tag {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.category-tag.category-feature {
+    background: #e0e7ff;
+    color: #6366f1;
+}
+
+.category-tag.category-performance {
+    background: #d1fae5;
+    color: #059669;
+}
+
+.category-tag.category-ux {
+    background: #fef3c7;
+    color: #d97706;
+}
+
+.category-tag.category-code {
+    background: #f0f9ff;
+    color: #0369a1;
+}
+
+.category-tag.category-security {
+    background: #fee2e2;
+    color: #dc2626;
+}
+
+.status-tag {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.status-tag.pending {
+    background: #f3f4f6;
+    color: #6b7280;
+}
+
+.status-tag.accepted {
+    background: #dbeafe;
+    color: #2563eb;
+}
+
+.status-tag.implemented {
+    background: #d1fae5;
+    color: #059669;
+}
+
+.status-tag.rejected {
+    background: #fef2f2;
+    color: #dc2626;
+}
+
+.action-cell {
+    white-space: nowrap;
+}
+
+.btn-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-right: 4px;
+}
+
+.btn-icon.edit {
+    background: #dbeafe;
+    color: #2563eb;
+}
+
+.btn-icon.edit:hover {
+    background: #2563eb;
+    color: white;
+}
+
+.btn-icon.delete {
+    background: #fee2e2;
+    color: #dc2626;
+}
+
+.btn-icon.delete:hover {
+    background: #dc2626;
+    color: white;
+}
+
+.empty-cell {
+    padding: 60px 20px !important;
+    text-align: center;
+}
+
+.empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    color: #9ca3af;
+}
+
+.empty-state i {
+    font-size: 3rem;
+    opacity: 0.5;
+}
+
+.empty-state p {
+    margin: 0;
+    font-size: 0.95rem;
+}
+
+@media (max-width: 768px) {
+    .imp-container {
+        padding: 16px;
+    }
+    
+    .page-header {
+        flex-direction: column;
+        gap: 16px;
+    }
+    
+    .create-btn {
+        width: 100%;
+        justify-content: center;
+    }
+    
+    .summary-card {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .filter-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .filter-actions {
+        flex-direction: column;
+    }
+    
+    .btn-search,
+    .btn-reset {
+        width: 100%;
+        justify-content: center;
+    }
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const filterToggle = document.getElementById('filterToggle');
+    const filterContent = document.querySelector('.filter-content');
+    
+    if (filterToggle && filterContent) {
+        filterToggle.addEventListener('click', function() {
+            filterToggle.classList.toggle('collapsed');
+            filterContent.classList.toggle('collapsed');
+        });
+    }
+});
+
+function goToPage(page) {
+    const params = new URLSearchParams(window.location.search);
+    params.set('page', page);
+    window.location.href = `/improvements?${params.toString()}`;
+}
+
+async function deleteImprovement(impId) {
+    if (!confirm('确定要删除这个改进建议吗？')) return;
+    
+    try {
+        const response = await fetch(`/improvements/${impId}`, {
+            method: 'DELETE'
+        });
+        const result = await response.json();
+        
+        if (result.code === 0) {
+            alert('删除成功');
+            window.location.reload();
+        } else {
+            alert(result.message);
+        }
+    } catch (error) {
+        alert('操作失败，请稍后重试');
+    }
+}
+</script>
+{% endblock %}

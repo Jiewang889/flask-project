@@ -1,0 +1,552 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="page-container">
+    <div class="page-header">
+        <div class="header-info">
+            <h1>菜单权限配置</h1>
+            <p>为各部门配置可访问的功能菜单</p>
+        </div>
+    </div>
+
+    <div class="content-card">
+        <div class="card-section">
+            <div class="section-title">
+                <i class="fas fa-building"></i>
+                <span>选择部门</span>
+            </div>
+            <div class="section-content">
+                <select id="deptSelect" class="select-control" onchange="handleDeptChange()">
+                    <option value="">请选择部门</option>
+                    {% for dept in departments %}
+                    <option value="{{ dept.id }}">{{ dept.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <div class="card-section menu-section" id="menuSection" style="display: none;">
+            <div class="section-header">
+                <div class="section-title">
+                    <i class="fas fa-list"></i>
+                    <span>菜单列表</span>
+                </div>
+                <div class="section-actions">
+                    <button class="btn-secondary" onclick="selectAllMenus()">
+                        <i class="fas fa-check-square"></i> 全选
+                    </button>
+                    <button class="btn-secondary" onclick="clearAllMenus()">
+                        <i class="fas fa-square"></i> 清空
+                    </button>
+                </div>
+            </div>
+            
+            <div class="section-content menu-content">
+                <div class="menu-tree" id="menuTree"></div>
+            </div>
+
+            <div class="section-footer">
+                <button class="btn-primary" onclick="saveMenuConfig()">
+                    <i class="fas fa-save"></i> 保存配置
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.page-container {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 24px;
+}
+
+.page-header {
+    margin-bottom: 24px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid #e9ecef;
+}
+
+.header-info h1 {
+    margin: 0 0 8px 0;
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: #1a1f36;
+}
+
+.header-info p {
+    margin: 0;
+    color: #6c757d;
+    font-size: 0.9rem;
+}
+
+.content-card {
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    overflow: hidden;
+}
+
+.card-section {
+    padding: 20px;
+    border-bottom: 1px solid #f0f2f5;
+}
+
+.card-section:last-child {
+    border-bottom: none;
+}
+
+.section-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #1a1f36;
+    margin-bottom: 14px;
+}
+
+.section-title i {
+    color: #667eea;
+    font-size: 1rem;
+}
+
+.section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+}
+
+.section-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.btn-secondary {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    background: #f8f9fa;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    color: #495057;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.btn-secondary:hover {
+    background: #f1f3f4;
+    border-color: #cbd5e1;
+}
+
+.section-content {
+    padding: 0;
+}
+
+.select-control {
+    width: 100%;
+    padding: 10px 14px;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    color: #1a1f36;
+    background: #fafbfc;
+    transition: all 0.2s;
+}
+
+.select-control:focus {
+    outline: none;
+    border-color: #667eea;
+    background: white;
+    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+}
+
+.menu-content {
+    border: 1px solid #e9ecef;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.menu-tree {
+    max-height: 420px;
+    overflow-y: auto;
+}
+
+.menu-group {
+    border-bottom: 1px solid #f0f0f0;
+}
+
+.menu-group:last-child {
+    border-bottom: none;
+}
+
+.menu-row {
+    display: flex;
+    align-items: center;
+    padding: 12px 16px;
+    background: white;
+    transition: background 0.2s;
+}
+
+.menu-row:hover {
+    background: #fafbfc;
+}
+
+.menu-row input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    margin-right: 12px;
+    cursor: pointer;
+    accent-color: #667eea;
+}
+
+.menu-icon {
+    width: 24px;
+    text-align: center;
+    color: #667eea;
+    font-size: 0.95rem;
+    margin-right: 10px;
+}
+
+.menu-label {
+    flex: 1;
+    font-size: 0.95rem;
+    color: #1a1f36;
+    font-weight: 500;
+}
+
+.menu-arrow {
+    color: #9ca3af;
+    font-size: 0.75rem;
+    transition: transform 0.2s;
+}
+
+.menu-arrow.expanded {
+    transform: rotate(90deg);
+}
+
+.submenu-container {
+    background: #fafbfc;
+    border-top: 1px solid #f0f0f0;
+}
+
+.submenu-item {
+    display: flex;
+    align-items: center;
+    padding: 10px 16px 10px 60px;
+    transition: background 0.2s;
+}
+
+.submenu-item:hover {
+    background: #f1f3f4;
+}
+
+.submenu-item input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    margin-right: 10px;
+    cursor: pointer;
+    accent-color: #667eea;
+}
+
+.submenu-label {
+    font-size: 0.9rem;
+    color: #495057;
+}
+
+.section-footer {
+    display: flex;
+    justify-content: flex-end;
+    padding-top: 16px;
+    margin-top: 16px;
+    border-top: 1px solid #f0f2f5;
+}
+
+.btn-primary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 24px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: 0 2px 6px rgba(102, 126, 234, 0.3);
+}
+
+.btn-primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 10px rgba(102, 126, 234, 0.4);
+}
+
+.empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px;
+    color: #9ca3af;
+}
+
+.empty-state i {
+    font-size: 2.5rem;
+    margin-bottom: 12px;
+    opacity: 0.5;
+}
+
+.empty-state p {
+    margin: 0;
+    font-size: 0.95rem;
+}
+
+.toast-notification {
+    position: fixed;
+    top: 24px;
+    right: 24px;
+    padding: 14px 20px;
+    border-radius: 10px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    animation: slideInRight 0.3s ease;
+}
+
+.toast-notification.success {
+    background: #10b981;
+    color: white;
+}
+
+.toast-notification.error {
+    background: #ef4444;
+    color: white;
+}
+
+@keyframes slideInRight {
+    from {
+        opacity: 0;
+        transform: translateX(100%);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes slideOutRight {
+    from {
+        opacity: 1;
+        transform: translateX(0);
+    }
+    to {
+        opacity: 0;
+        transform: translateX(100%);
+    }
+}
+
+@media (max-width: 600px) {
+    .page-container {
+        padding: 16px;
+    }
+    
+    .section-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+    }
+    
+    .section-actions {
+        width: 100%;
+        justify-content: flex-start;
+    }
+}
+</style>
+
+<script>
+let currentDeptId = null;
+const menusData = {{ all_menus | tojson | safe }};
+
+function handleDeptChange() {
+    const deptId = document.getElementById('deptSelect').value;
+    
+    if (!deptId) {
+        document.getElementById('menuSection').style.display = 'none';
+        return;
+    }
+    
+    currentDeptId = parseInt(deptId);
+    loadDeptMenuPermissions(currentDeptId);
+}
+
+async function loadDeptMenuPermissions(deptId) {
+    try {
+        const response = await fetch(`/permission/api/dept/${deptId}/menus`);
+        const result = await response.json();
+        
+        if (result.code === 0) {
+            renderMenuTree(result.data);
+            document.getElementById('menuSection').style.display = 'block';
+        }
+    } catch (error) {
+        showToast('加载失败', 'error');
+    }
+}
+
+function renderMenuTree(selectedIds) {
+    const container = document.getElementById('menuTree');
+    let html = '';
+    
+    if (menusData.length === 0) {
+        html = `
+            <div class="empty-state">
+                <i class="fas fa-folder-open"></i>
+                <p>暂无菜单数据</p>
+            </div>
+        `;
+        container.innerHTML = html;
+        return;
+    }
+    
+    menusData.forEach(menu => {
+        const hasSubmenus = menu.submenus && menu.submenus.length > 0;
+        const isChecked = selectedIds.includes(menu.id);
+        
+        html += `
+            <div class="menu-group">
+                <div class="menu-row" onclick="${hasSubmenus ? `toggleSubmenu('menu-${menu.id}')` : ''}">
+                    <input type="checkbox" id="chk-${menu.id}" ${isChecked ? 'checked' : ''}
+                           onchange="handleParentCheck('${menu.id}', this.checked)"
+                           ${!hasSubmenus ? 'style="margin-left: 26px;"' : ''}>
+                    ${hasSubmenus ? `<span class="menu-icon"><i class="fas fa-${menu.icon || 'folder'}"></i></span>` : ''}
+                    <span class="menu-label">${menu.name}</span>
+                    ${hasSubmenus ? `<span class="menu-arrow" id="arrow-${menu.id}"><i class="fas fa-chevron-right"></i></span>` : ''}
+                </div>
+                ${hasSubmenus ? renderSubmenuItems(menu.id, menu.submenus, selectedIds) : ''}
+            </div>
+        `;
+    });
+    
+    container.innerHTML = html;
+}
+
+function renderSubmenuItems(parentId, submenus, selectedIds) {
+    let html = `<div class="submenu-container" id="menu-${parentId}">`;
+    
+    submenus.forEach(submenu => {
+        const isChecked = selectedIds.includes(submenu.id);
+        html += `
+            <div class="submenu-item">
+                <input type="checkbox" id="chk-${submenu.id}" ${isChecked ? 'checked' : ''}
+                       onchange="handleChildCheck('${parentId}')">
+                <span class="submenu-label">${submenu.name}</span>
+            </div>
+        `;
+    });
+    
+    html += '</div>';
+    return html;
+}
+
+function toggleSubmenu(menuId) {
+    const container = document.getElementById(menuId);
+    const arrow = document.getElementById(`arrow-${menuId.replace('menu-', '')}`);
+    
+    if (container) {
+        const isHidden = container.style.display === 'none';
+        container.style.display = isHidden ? 'block' : 'none';
+        
+        if (arrow) {
+            arrow.classList.toggle('expanded', isHidden);
+        }
+    }
+}
+
+function handleParentCheck(parentId, isChecked) {
+    const submenuContainer = document.getElementById(`menu-${parentId}`);
+    if (submenuContainer) {
+        const checkboxes = submenuContainer.querySelectorAll('input[type="checkbox"]');
+        checkboxes.forEach(cb => cb.checked = isChecked);
+    }
+}
+
+function handleChildCheck(parentId) {
+    const submenuContainer = document.getElementById(`menu-${parentId}`);
+    const parentCheckbox = document.getElementById(`chk-${parentId}`);
+    
+    if (submenuContainer && parentCheckbox) {
+        const allCheckboxes = submenuContainer.querySelectorAll('input[type="checkbox"]');
+        const checkedCount = submenuContainer.querySelectorAll('input[type="checkbox"]:checked').length;
+        
+        parentCheckbox.checked = checkedCount === allCheckboxes.length;
+        parentCheckbox.indeterminate = checkedCount > 0 && checkedCount < allCheckboxes.length;
+    }
+}
+
+function selectAllMenus() {
+    document.querySelectorAll('.menu-tree input[type="checkbox"]').forEach(cb => {
+        cb.checked = true;
+    });
+}
+
+function clearAllMenus() {
+    document.querySelectorAll('.menu-tree input[type="checkbox"]').forEach(cb => {
+        cb.checked = false;
+    });
+}
+
+async function saveMenuConfig() {
+    if (!currentDeptId) {
+        showToast('请先选择部门', 'error');
+        return;
+    }
+    
+    const checkedBoxes = document.querySelectorAll('.menu-tree input[type="checkbox"]:checked');
+    const menuIds = Array.from(checkedBoxes).map(cb => {
+        const id = cb.id.replace('chk-', '');
+        return parseInt(id);
+    });
+    
+    try {
+        const response = await fetch(`/permission/api/dept/${currentDeptId}/menus`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ menu_ids: menuIds })
+        });
+        
+        const result = await response.json();
+        
+        if (result.code === 0) {
+            showToast('配置已保存', 'success');
+        } else {
+            showToast(result.message, 'error');
+        }
+    } catch (error) {
+        showToast('保存失败', 'error');
+    }
+}
+
+function showToast(message, type) {
+    const toast = document.createElement('div');
+    toast.className = `toast-notification ${type}`;
+    toast.innerHTML = `
+        <i class="fas fa-${type === 'success' ? 'check-circle' : 'exclamation-circle'}"></i>
+        <span>${message}</span>
+    `;
+    document.body.appendChild(toast);
+    
+    setTimeout(() => {
+        toast.style.animation = 'slideOutRight 0.3s ease';
+        setTimeout(() => toast.remove(), 300);
+    }, 3000);
+}
+</script>
+{% endblock %}

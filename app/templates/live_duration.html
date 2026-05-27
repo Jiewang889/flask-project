@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>直播时长监测系统</title>
+    <!-- 引入CSS和JS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/live_duration.css') }}">
+    <!-- 引入XLSX库用于解析Excel文件 -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.18.5/package/dist/xlsx.full.min.js"></script>
+    <script src="{{ url_for('static', filename='js/live_duration.js') }}"></script>
+</head>
+<body>
+    <h1>直播时长监测系统</h1>
+
+    <!-- 功能1：数据查询与Excel导出 -->
+    <div class="container">
+        <h2>数据导出</h2>
+        <form id="exportForm" action="/export-live-duration-excel" method="get">
+            <div class="form-group">
+                <label for="anchorName">主播名称（可选）</label>
+                <input type="text" id="anchorName" name="anchorName" placeholder="请输入主播名称">
+            </div>
+
+            <div class="form-group">
+                <label>监测时间段</label>
+                <div class="date-range">
+                    <input type="date" id="startDate" name="startDate" required>
+                    <input type="time" id="startTime" name="startTime" value="00:00" required>
+                    <span>至</span>
+                    <input type="date" id="endDate" name="endDate" required>
+                    <input type="time" id="endTime" name="endTime" value="23:59" required>
+                </div>
+            </div>
+
+            <button type="submit">导出Excel</button>
+        </form>
+    </div>
+
+    <!-- 功能2：Excel导入新增记录 -->
+    <div class="container">
+        <h2>数据导入</h2>
+        <form id="importForm" action="/api/live_duration/import" method="post">
+            <div class="form-group">
+                <label for="machineId">机器ID</label>
+                <select id="machineId" name="machineId" class="form-control">
+                    {% for machine_id in machine_ids %}
+                    <option value="{{ machine_id }}" {% if machine_id == '100' %}selected{% endif %}>{{ machine_id }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label>上传Excel文件</label>
+                <div class="file-upload" onclick="document.getElementById('excelFile').click()">
+                    <input type="file" id="excelFile" name="excelFile" accept=".xlsx,.xls" required>
+                    <p>点击或拖拽文件到此处上传</p>
+                    <div class="file-name" id="fileNameDisplay">未选择文件</div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <div class="checkbox-group">
+                    <input type="checkbox" id="checkDuplicate" name="checkDuplicate" checked>
+                    <label for="checkDuplicate">主播和直播房间URL不重复导入</label>
+                </div>
+                <small class="form-hint">启用此选项可避免导入重复数据</small>
+            </div>
+
+            <button type="submit">导入数据</button>
+        </form>
+
+        <div id="importResult" class="result" style="display: none;">
+            <p id="resultMessage"></p>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% if page_title %}{{ page_title }} - {% endif %}智能化系统</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <script>
+        (function() {
+            const originalFetch = window.fetch;
+            window.fetch = function(url, options) {
+                const token = localStorage.getItem('token');
+                if (token && !url.startsWith('http')) {
+                    options = options || {};
+                    options.headers = options.headers || {};
+                    options.headers.Authorization = 'Bearer ' + token;
+                }
+                return originalFetch(url, options);
+            };
+        })();
+        
+        (function() {
+            const token = localStorage.getItem('token');
+            const path = window.location.pathname;
+            
+            if (token && path === '/auth/login') {
+                window.location.href = '/';
+            }
+        })();
+    </script>
+
+    <!-- 顶部导航栏 -->
+    <header class="top-header">
+        <div class="header-left">
+            <h1>智能化系统</h1>
+        </div>
+        <div class="header-center">
+            <form action="/search" method="GET" class="search-form" id="headerSearchForm">
+                <div class="search-wrapper">
+                    <i class="fas fa-search"></i>
+                    <input type="text" name="q" placeholder="搜索任务、Bug、改进建议..." class="search-input" id="headerSearchInput">
+                </div>
+            </form>
+        </div>
+        <div class="header-right">
+            <div class="user-dropdown" id="userDropdown">
+                <div class="user-avatar-wrapper" id="userAvatarWrapper">
+                    <div class="user-avatar" id="userAvatar">U</div>
+                    <span class="user-name" id="userName">未登录</span>
+                    <i class="fas fa-chevron-down dropdown-arrow"></i>
+                </div>
+                <div class="dropdown-menu" id="dropdownMenu">
+                    <div class="dropdown-header">
+                        <div class="dropdown-avatar" id="dropdownAvatar">U</div>
+                        <div class="dropdown-info">
+                            <h4 id="dropdownName">未登录</h4>
+                            <p id="dropdownRole">用户</p>
+                        </div>
+                    </div>
+                    <div class="dropdown-divider"></div>
+                    <a href="/auth/profile" class="dropdown-item">
+                        <i class="fas fa-user-circle"></i>
+                        <span>个人信息</span>
+                    </a>
+                    <a href="/auth/change-password" class="dropdown-item">
+                        <i class="fas fa-key"></i>
+                        <span>修改密码</span>
+                    </a>
+                    <a href="/applicant/applications" class="dropdown-item" id="applicationsMenu" style="display: none;">
+                        <i class="fas fa-file-alt"></i>
+                        <span>申请记录</span>
+                    </a>
+                    <div class="dropdown-divider"></div>
+                    <a href="#" class="dropdown-item logout-item" onclick="logout()">
+                        <i class="fas fa-sign-out-alt"></i>
+                        <span>退出登录</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 左侧功能栏 -->
+    <div class="sidebar">
+        <div class="logo">
+            {% if company_logo %}
+            <img src="{{ company_logo }}" alt="Logo" class="logo-image">
+            {% else %}
+            <div class="logo-icon">
+                <i class="fas fa-paperclip"></i>
+            </div>
+            {% endif %}
+            {% if company_name %}
+            <h1>{{ company_name }}</h1>
+            {% endif %}
+            <p>{{ version }}</p>
+        </div>
+
+        <div class="menu">
+            {% for menu in menu_data %}
+                {% if menu.submenus %}
+                <div class="menu-item has-submenu" data-menu="{{ menu.id }}">
+                    <i class="fas fa-{{ menu.icon }}"></i>
+                    <span>{{ menu.name }}</span>
+                    <i class="fas fa-chevron-right arrow"></i>
+                </div>
+                <div class="submenu" id="submenu-{{ menu.id }}">
+                    {% for submenu in menu.submenus %}
+                    <a href="{% if submenu.url.startswith('/') %}{{ submenu.url }}{% else %}{{ url_for(submenu.url, **submenu.params) }}{% endif %}" class="submenu-item">
+                        <i class="fas fa-circle submenu-icon"></i>
+                        <span>{{ submenu.name }}</span>
+                    </a>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <a href="{% if menu.url.startswith('/') %}{{ menu.url }}{% else %}{{ url_for(menu.url) }}{% endif %}" class="menu-item {% if request.endpoint == menu.url %}active{% endif %}" data-menu="{{ menu.id }}">
+                    <i class="fas fa-{{ menu.icon }}"></i>
+                    <span>{{ menu.name }}</span>
+                </a>
+                {% endif %}
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- 主内容区 -->
+    <div class="main-content">
+        {% block content %}{% endblock %}
+    </div>
+
+    <script>
+        function loadUserInfo() {
+            const userStr = localStorage.getItem('user');
+            if (userStr) {
+                const user = JSON.parse(userStr);
+                const displayName = user.real_name || user.username;
+                document.getElementById('userName').textContent = displayName;
+                document.getElementById('userAvatar').textContent = displayName.charAt(0);
+                document.getElementById('dropdownName').textContent = displayName;
+                document.getElementById('dropdownAvatar').textContent = displayName.charAt(0);
+                document.getElementById('dropdownRole').textContent = user.role || '用户';
+                
+                if (user.role_code === 'super_admin') {
+                    document.getElementById('applicationsMenu').style.display = 'flex';
+                }
+            }
+        }
+
+        async function logout() {
+            try {
+                // 调用后端logout接口清除cookies
+                await fetch('/auth/logout', {
+                    method: 'GET',
+                    credentials: 'include'
+                });
+            } catch (error) {
+                console.error('Logout error:', error);
+            } finally {
+                // 清除前端存储
+                localStorage.removeItem('token');
+                localStorage.removeItem('user');
+                window.location.href = '/auth/login';
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            loadUserInfo();
+            
+            const dropdown = document.getElementById('userDropdown');
+            const menu = document.getElementById('dropdownMenu');
+            
+            dropdown.addEventListener('click', function(e) {
+                e.stopPropagation();
+                menu.classList.toggle('show');
+            });
+            
+            document.addEventListener('click', function() {
+                menu.classList.remove('show');
+            });
+        });
+    </script>
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <div class="header">
+        <h2>评论留存率审核</h2>
+    </div>
+
+    <div class="function-container">
+        <div class="function-header">
+            <h3 class="function-title">评论留存率审核</h3>
+            <p class="function-description">请选择包含评论留存率数据的文件夹，系统将自动读取并分析Excel文件</p>
+        </div>
+
+        <div class="operation-section">
+            <div class="form-group">
+                <label for="folder-input">选择文件夹：</label>
+                <input type="file" id="folder-input" webkitdirectory directory multiple>
+                <div id="file-list"></div>
+                <div id="error-message" class="error-message"></div>
+                <div id="success-message" class="success-message"></div>
+            </div>
+
+            <div class="form-group">
+                <label>选择报表格式：</label>
+                <div class="chart-options">
+                    <label><input type="checkbox" name="chart-type" value="histogram" checked> 直方图</label>
+                    <label><input type="checkbox" name="chart-type" value="line" checked> 曲线图</label>
+                    <label><input type="checkbox" name="chart-type" value="pie" checked> 饼图</label>
+                    <label><input type="checkbox" name="chart-type" value="bar" checked> 柱状图</label>
+                    <label><input type="checkbox" name="chart-type" value="bar-horizontal" checked> 条形图</label>
+                    <label><input type="checkbox" name="chart-type" value="scatter" checked> 散点图</label>
+                </div>
+            </div>
+
+            <!-- 按钮组 -->
+            <div class="button-group">
+                <button id="analyze-btn" class="btn btn-primary">开始分析</button>
+                <button id="export-btn" class="btn btn-success" disabled>导出报表</button>
+                <button id="refresh-btn" class="btn btn-warning">刷新页面</button>
+            </div>
+        </div>
+
+        <!-- 数据摘要表格 -->
+        <div id="data-summary" class="data-summary" style="display: none;">
+            <h3>数据摘要</h3>
+            <div class="table-responsive">
+                <table id="summary-table" class="summary-table">
+                    <thead>
+                        <tr>
+                            <th>文件名称</th>
+                            <th colspan="3">抖音</th>
+                            <th colspan="3">B站</th>
+                            <th colspan="3">快手</th>
+                            <th colspan="3">小红书</th>
+                            <th colspan="3">总计</th>
+                        </tr>
+                        <tr>
+                            <th></th>
+                            <!-- 快手 -->
+                            <th>评论总数</th>
+                            <th>留存数</th>
+                            <th>留存率</th>
+                            <!-- 抖音 -->
+                            <th>评论总数</th>
+                            <th>留存数</th>
+                            <th>留存率</th>
+                            <!-- 小红书 -->
+                            <th>评论总数</th>
+                            <th>留存数</th>
+                            <th>留存率</th>
+                            <!-- B站 -->
+                            <th>评论总数</th>
+                            <th>留存数</th>
+                            <th>留存率</th>
+                            <!-- 总计 -->
+                            <th>总评论数</th>
+                            <th>总留存数</th>
+                            <th>总留存率</th>
+                        </tr>
+                    </thead>
+                    <tbody id="summary-table-body">
+                        <!-- 表格数据将通过JavaScript动态生成 -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 多图表容器 -->
+        <div id="charts-container" class="charts-container"></div>
+    </div>
+
+    <!-- 引入SheetJS库 -->
+    <!--script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script-->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <!-- 引入ECharts -->
+    <!-- script src="https://cdn.jsdelivr.net/npm/echarts@5.4.2/dist/echarts.min.js"></script -->
+    <script src="https://cdn.bootcdn.net/ajax/libs/echarts/5.4.2/echarts.min.js"></script>
+    <!-- 引入分离的CSS和JS文件 -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/operation_retention.css') }}">
+    <script src="{{ url_for('static', filename='js/operation_retention.js') }}"></script>
+{% endblock %}

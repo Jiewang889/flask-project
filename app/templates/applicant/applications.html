@@ -1,0 +1,481 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="profile-wrapper">
+    <!-- 右侧内容区 -->
+    <div class="profile-content">
+        <div class="content-header">
+            <h1>申请记录</h1>
+            <p>查看所有用户注册申请记录</p>
+        </div>
+
+        <!-- 筛选条件 -->
+        <div class="filter-bar">
+            <div class="filter-item">
+                <label for="statusFilter">状态筛选</label>
+                <select id="statusFilter">
+                    <option value="">全部</option>
+                    <option value="0" selected>待审核</option>
+                    <option value="1">已通过</option>
+                    <option value="2">已拒绝</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- 申请记录列表 -->
+        <div class="info-card">
+            <div class="card-header">
+                <h2><i class="fas fa-list"></i> 申请列表</h2>
+                <span class="record-count" id="recordCount">共 0 条记录</span>
+            </div>
+            <div class="card-body">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>姓名</th>
+                            <th>用户名</th>
+                            <th>手机号码</th>
+                            <th>邮箱</th>
+                            <th>部门</th>
+                            <th>申请时间</th>
+                            <th>状态</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="applicationsTable">
+                        <tr class="loading-row">
+                            <td colspan="9" class="text-center">加载中...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 分页 -->
+        <div class="pagination" id="pagination"></div>
+    </div>
+</div>
+
+<!-- 提示消息 -->
+<div class="toast-message" id="toast"></div>
+
+<style>
+.profile-wrapper {
+    min-height: calc(100vh - 60px);
+    background: #f5f7fa;
+    padding: 30px 40px;
+}
+
+.profile-content {
+    max-width: 1400px;
+    margin: 0 auto;
+}
+
+.content-header {
+    margin-bottom: 30px;
+}
+
+.content-header h1 {
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: #1a1f36;
+    margin: 0;
+}
+
+.content-header p {
+    color: #6c757d;
+    font-size: 0.95rem;
+    margin: 8px 0 0;
+}
+
+.filter-bar {
+    display: flex;
+    gap: 15px;
+    margin-bottom: 20px;
+    padding: 15px 20px;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.filter-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.filter-item label {
+    color: #6c757d;
+    font-size: 0.95rem;
+}
+
+.filter-item select {
+    padding: 8px 15px;
+    border: 1px solid #dfe3e8;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    cursor: pointer;
+}
+
+.filter-item select:focus {
+    outline: none;
+    border-color: #667eea;
+}
+
+.info-card {
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    overflow: hidden;
+    margin-bottom: 20px;
+}
+
+.card-header {
+    padding: 20px 25px;
+    border-bottom: 1px solid #f0f2f5;
+    background: #f8f9fa;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.card-header h2 {
+    font-size: 1rem;
+    font-weight: 600;
+    color: #1a1f36;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.card-header h2 i {
+    color: #667eea;
+}
+
+.record-count {
+    color: #6c757d;
+    font-size: 0.9rem;
+}
+
+.card-body {
+    padding: 0;
+}
+
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.data-table th,
+.data-table td {
+    padding: 15px 20px;
+    text-align: left;
+    border-bottom: 1px solid #f0f2f5;
+}
+
+.data-table th {
+    background: #f8f9fa;
+    font-weight: 600;
+    color: #6c757d;
+    font-size: 0.9rem;
+}
+
+.data-table td {
+    color: #1a1f36;
+    font-size: 0.95rem;
+}
+
+.data-table tbody tr:hover {
+    background: #f8f9fa;
+}
+
+.data-table .text-center {
+    text-align: center;
+}
+
+.status-badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 500;
+}
+
+.status-badge.pending {
+    background: #fef3c7;
+    color: #d97706;
+}
+
+.status-badge.approved {
+    background: #d1fae5;
+    color: #059669;
+}
+
+.status-badge.rejected {
+    background: #fee2e2;
+    color: #dc2626;
+}
+
+.action-btn {
+    padding: 6px 12px;
+    border: none;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    cursor: pointer;
+    margin-right: 5px;
+    transition: all 0.3s;
+}
+
+.action-btn.approve {
+    background: #d1fae5;
+    color: #059669;
+}
+
+.action-btn.approve:hover {
+    background: #059669;
+    color: white;
+}
+
+.action-btn.reject {
+    background: #fee2e2;
+    color: #dc2626;
+}
+
+.action-btn.reject:hover {
+    background: #dc2626;
+    color: white;
+}
+
+.action-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.pagination {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    padding: 20px;
+}
+
+.pagination button {
+    padding: 8px 15px;
+    border: 1px solid #dfe3e8;
+    background: white;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.3s;
+}
+
+.pagination button:hover:not(:disabled) {
+    border-color: #667eea;
+    color: #667eea;
+}
+
+.pagination button.active {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border: none;
+}
+
+.pagination button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.toast-message {
+    position: fixed;
+    top: 80px;
+    right: 30px;
+    padding: 15px 25px;
+    border-radius: 10px;
+    color: white;
+    font-weight: 500;
+    z-index: 1001;
+    display: none;
+    animation: slideIn 0.3s ease;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+}
+
+.toast-message.success {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+}
+
+.toast-message.error {
+    background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+}
+
+@keyframes slideIn {
+    from {
+        transform: translateX(100%);
+        opacity: 0;
+    }
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+@media (max-width: 768px) {
+    .profile-wrapper {
+        padding: 20px;
+    }
+    
+    .data-table {
+        font-size: 0.85rem;
+    }
+    
+    .data-table th,
+    .data-table td {
+        padding: 10px;
+    }
+    
+    .action-btn {
+        padding: 4px 8px;
+        font-size: 0.75rem;
+    }
+}
+</style>
+
+<script>
+let currentPage = 1;
+let currentStatus = 0;
+
+async function loadApplications() {
+    try {
+        const response = await fetch(`/applicant/applications?status=${currentStatus}&page=${currentPage}`);
+        const result = await response.json();
+        
+        if (result.code === 0) {
+            renderTable(result.data.list);
+            renderPagination(result.data.total, result.data.page, result.data.per_page);
+            document.getElementById('recordCount').textContent = `共 ${result.data.total} 条记录`;
+        } else {
+            showToast('加载数据失败', 'error');
+        }
+    } catch (error) {
+        showToast('加载数据失败，请稍后重试', 'error');
+    }
+}
+
+function renderTable(list) {
+    const tbody = document.getElementById('applicationsTable');
+    
+    if (!list || list.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="9" class="text-center">暂无数据</td></tr>';
+        return;
+    }
+    
+    tbody.innerHTML = list.map(item => `
+        <tr>
+            <td>${item.id}</td>
+            <td>${item.real_name || '-'}</td>
+            <td>${item.username}</td>
+            <td>${item.phone || '-'}</td>
+            <td>${item.email || '-'}</td>
+            <td>${item.dept_name || '-'}</td>
+            <td>${item.created_at || '-'}</td>
+            <td>
+                <span class="status-badge ${getStatusClass(item.status)}">
+                    ${getStatusText(item.status)}
+                </span>
+            </td>
+            <td>
+                ${item.status === 0 ? `
+                    <button class="action-btn approve" onclick="handleApplication(${item.id}, 'approve')">通过</button>
+                    <button class="action-btn reject" onclick="handleApplication(${item.id}, 'reject')">拒绝</button>
+                ` : '-'}
+            </td>
+        </tr>
+    `).join('');
+}
+
+function getStatusClass(status) {
+    switch (status) {
+        case 0: return 'pending';
+        case 1: return 'approved';
+        case 2: return 'rejected';
+        default: return '';
+    }
+}
+
+function getStatusText(status) {
+    switch (status) {
+        case 0: return '待审核';
+        case 1: return '已通过';
+        case 2: return '已拒绝';
+        default: return '未知';
+    }
+}
+
+function renderPagination(total, page, perPage) {
+    const totalPages = Math.ceil(total / perPage);
+    const pagination = document.getElementById('pagination');
+    
+    if (totalPages <= 1) {
+        pagination.innerHTML = '';
+        return;
+    }
+    
+    let html = `
+        <button ${page <= 1 ? 'disabled' : ''} onclick="goToPage(${page - 1})">上一页</button>
+    `;
+    
+    for (let i = 1; i <= totalPages; i++) {
+        html += `<button class="${i === page ? 'active' : ''}" onclick="goToPage(${i})">${i}</button>`;
+    }
+    
+    html += `<button ${page >= totalPages ? 'disabled' : ''} onclick="goToPage(${page + 1})">下一页</button>`;
+    
+    pagination.innerHTML = html;
+}
+
+function goToPage(page) {
+    currentPage = page;
+    loadApplications();
+}
+
+async function handleApplication(id, action) {
+    const endpoint = action === 'approve' ? 'approve' : 'reject';
+    
+    try {
+        const response = await fetch(`/applicant/applications/${id}/${endpoint}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' }
+        });
+        
+        const result = await response.json();
+        
+        if (result.code === 0) {
+            showToast(action === 'approve' ? '已通过申请' : '已拒绝申请', 'success');
+            loadApplications();
+        } else {
+            showToast(result.message, 'error');
+        }
+    } catch (error) {
+        showToast('操作失败，请稍后重试', 'error');
+    }
+}
+
+document.getElementById('statusFilter').addEventListener('change', function() {
+    currentStatus = this.value;
+    currentPage = 1;
+    loadApplications();
+});
+
+function showToast(message, type) {
+    const toast = document.getElementById('toast');
+    toast.textContent = message;
+    toast.className = 'toast-message ' + type;
+    toast.style.display = 'block';
+    
+    setTimeout(() => {
+        toast.style.display = 'none';
+    }, 3000);
+}
+
+document.addEventListener('DOMContentLoaded', loadApplications);
+</script>
+{% endblock %}

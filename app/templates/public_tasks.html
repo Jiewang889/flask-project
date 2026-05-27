@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>公开任务列表</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            color: white;
+        }
+
+        .header h1 {
+            font-size: 32px;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 16px;
+            margin-bottom: 16px;
+        }
+
+        .login-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 24px;
+            background: white;
+            color: #6366f1;
+            border: 2px solid white;
+            border-radius: 30px;
+            font-size: 14px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+        }
+
+        .login-btn:hover {
+            background: #6366f1;
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        }
+
+        .login-btn i {
+            font-size: 14px;
+        }
+
+        .filter-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .filter-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .filter-header h3 {
+            font-size: 16px;
+            color: #374151;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .filter-header h3 i {
+            color: #6366f1;
+        }
+
+        .filter-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .filter-group label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #4b5563;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .filter-group label i {
+            font-size: 12px;
+            color: #6366f1;
+        }
+
+        .filter-select {
+            padding: 10px 14px;
+            border: 1.5px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 13px;
+            background: white;
+            color: #374151;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .filter-select:hover {
+            border-color: #d1d5db;
+        }
+
+        .filter-select:focus {
+            outline: none;
+            border-color: #6366f1;
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+        }
+
+        .filter-actions {
+            display: flex;
+            gap: 12px;
+            justify-content: flex-end;
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid #e5e7eb;
+        }
+
+        .filter-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 20px;
+            background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .filter-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        }
+
+        .reset-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 20px;
+            background: white;
+            color: #6b7280;
+            border: 1.5px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.2s ease;
+        }
+
+        .reset-btn:hover {
+            background: #f9fafb;
+            border-color: #d1d5db;
+        }
+
+        .task-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        .task-table-wrapper {
+            overflow-x: auto;
+        }
+
+        .task-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .task-table th {
+            background: #f9fafb;
+            padding: 14px 16px;
+            text-align: left;
+            font-weight: 600;
+            color: #374151;
+            font-size: 13px;
+            border-bottom: 1px solid #e5e7eb;
+            white-space: nowrap;
+        }
+
+        .task-table td {
+            padding: 14px 16px;
+            border-bottom: 1px solid #e5e7eb;
+            font-size: 14px;
+            color: #374151;
+        }
+
+        .task-table tbody tr:hover {
+            background: #f9fafb;
+        }
+
+        .id-cell {
+            font-weight: 600;
+            color: #6366f1;
+        }
+
+        .desc-cell {
+            max-width: 250px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            position: relative;
+        }
+
+        .desc-cell:hover::after {
+            content: attr(data-full);
+            position: absolute;
+            left: 0;
+            bottom: 100%;
+            background: #1f2937;
+            color: white;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 13px;
+            white-space: normal;
+            max-width: 400px;
+            z-index: 100;
+            margin-bottom: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+
+        .desc-cell:hover::before {
+            content: '';
+            position: absolute;
+            left: 12px;
+            bottom: calc(100% - 4px);
+            border-left: 6px solid transparent;
+            border-right: 6px solid transparent;
+            border-top: 6px solid #1f2937;
+            z-index: 101;
+        }
+
+        .priority-tag {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .priority-urgent {
+            background: #fee2e2;
+            color: #dc2626;
+        }
+
+        .priority-high {
+            background: #fef3c7;
+            color: #f59e0b;
+        }
+
+        .priority-medium {
+            background: #dbeafe;
+            color: #3b82f6;
+        }
+
+        .priority-low {
+            background: #d1fae5;
+            color: #10b981;
+        }
+
+        .status-tag {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status-pending {
+            background: #fef3c7;
+            color: #f59e0b;
+        }
+
+        .status-accepted {
+            background: #dbeafe;
+            color: #3b82f6;
+        }
+
+        .status-in_progress {
+            background: #e0e7ff;
+            color: #6366f1;
+        }
+
+        .status-optimizing {
+            background: #fce7f3;
+            color: #ec4899;
+        }
+
+        .status-completed {
+            background: #d1fae5;
+            color: #10b981;
+        }
+
+        .status-cancelled {
+            background: #f3f4f6;
+            color: #6b7280;
+        }
+
+        .status-rejected {
+            background: #f3e8ff;
+            color: #9333ea;
+        }
+
+        .time-cell {
+            white-space: nowrap;
+            color: #6b7280;
+            font-size: 13px;
+        }
+
+        .no-data {
+            text-align: center;
+            padding: 60px 20px;
+            color: #9ca3af;
+        }
+
+        .no-data i {
+            font-size: 48px;
+            margin-bottom: 16px;
+            display: block;
+        }
+
+        .no-data p {
+            font-size: 16px;
+        }
+
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            padding: 20px;
+        }
+
+        .pagination a {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            text-decoration: none;
+            color: #6b7280;
+            font-size: 14px;
+            transition: all 0.2s ease;
+        }
+
+        .pagination a:hover {
+            background: #f3f4f6;
+        }
+
+        .pagination a.active {
+            background: #6366f1;
+            color: white;
+        }
+
+        .pagination a.disabled {
+            opacity: 0.5;
+            pointer-events: none;
+        }
+
+        .summary-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        .summary-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .summary-card .count {
+            font-size: 32px;
+            font-weight: 700;
+            color: #6366f1;
+            margin-bottom: 4px;
+        }
+
+        .summary-card .label {
+            font-size: 14px;
+            color: #6b7280;
+        }
+
+        @media (max-width: 768px) {
+            .filter-row {
+                grid-template-columns: 1fr;
+            }
+            
+            .task-table th,
+            .task-table td {
+                padding: 10px 8px;
+                font-size: 12px;
+            }
+            
+            .desc-cell {
+                max-width: 120px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1><i class="fas fa-tasks"></i> 公开任务列表</h1>
+            <p>无需登录即可查看所有任务需求，支持筛选查看</p>
+            <a href="/auth/login" class="login-btn">
+                <i class="fas fa-sign-in-alt"></i> 登录系统
+            </a>
+        </div>
+
+        <!-- 统计卡片 -->
+        <div class="summary-section">
+            <div class="summary-card">
+                <div class="count">{{ total }}</div>
+                <div class="label">任务总数</div>
+            </div>
+            <div class="summary-card">
+                <div class="count">{{ tasks|selectattr('status', 'equalto', 0)|list|length }}</div>
+                <div class="label">待承接</div>
+            </div>
+            <div class="summary-card">
+                <div class="count">{{ tasks|selectattr('status', 'in', [1, 2, 3])|list|length }}</div>
+                <div class="label">进行中</div>
+            </div>
+            <div class="summary-card">
+                <div class="count">{{ tasks|selectattr('status', 'equalto', 4)|list|length }}</div>
+                <div class="label">已完成</div>
+            </div>
+        </div>
+
+        <!-- 筛选卡片 -->
+        <div class="filter-card">
+            <div class="filter-header">
+                <h3><i class="fas fa-filter"></i> 筛选条件</h3>
+            </div>
+            <form method="get" action="/public/tasks">
+                <div class="filter-row">
+                    <div class="filter-group">
+                        <label><i class="fas fa-flag"></i> 状态</label>
+                        <select name="status" class="filter-select">
+                            <option value="">全部状态</option>
+                            <option value="0" {% if status == 0 %}selected{% endif %}>待承接</option>
+                            <option value="1" {% if status == 1 %}selected{% endif %}>已承接</option>
+                            <option value="2" {% if status == 2 %}selected{% endif %}>进行中</option>
+                            <option value="3" {% if status == 3 %}selected{% endif %}>优化中</option>
+                            <option value="4" {% if status == 4 %}selected{% endif %}>已完成</option>
+                            <option value="5" {% if status == 5 %}selected{% endif %}>已取消</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label><i class="fas fa-exclamation-circle"></i> 优先级</label>
+                        <select name="priority" class="filter-select">
+                            <option value="">全部优先级</option>
+                            <option value="0" {% if priority == 0 %}selected{% endif %}>紧急</option>
+                            <option value="1" {% if priority == 1 %}selected{% endif %}>高</option>
+                            <option value="2" {% if priority == 2 %}selected{% endif %}>中</option>
+                            <option value="3" {% if priority == 3 %}selected{% endif %}>低</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label><i class="fas fa-building"></i> 部门</label>
+                        <select name="dept_id" class="filter-select">
+                            <option value="">全部部门</option>
+                            {% for dept in departments %}
+                            <option value="{{ dept.id }}" {% if dept_id == dept.id %}selected{% endif %}>{{ dept.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label><i class="fas fa-user-plus"></i> 发起人</label>
+                        <select name="initiator_id" class="filter-select">
+                            <option value="">全部发起人</option>
+                            {% for user in users %}
+                            <option value="{{ user.id }}" {% if initiator_id == user.id %}selected{% endif %}>{{ user.real_name or user.username }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label><i class="fas fa-user-check"></i> 承接人</label>
+                        <select name="assignee_id" class="filter-select">
+                            <option value="">全部承接人</option>
+                            <option value="-1" {% if assignee_id == -1 or unassigned %}selected{% endif %}>未分配</option>
+                            {% for user in users %}
+                            <option value="{{ user.id }}" {% if assignee_id == user.id %}selected{% endif %}>{{ user.real_name or user.username }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="filter-actions">
+                    <button type="submit" class="filter-btn">
+                        <i class="fas fa-search"></i> 筛选
+                    </button>
+                    <a href="/public/tasks" class="reset-btn">
+                        <i class="fas fa-undo"></i> 重置
+                    </a>
+                </div>
+            </form>
+        </div>
+
+        <!-- 任务列表卡片 -->
+        <div class="task-card">
+            <div class="task-table-wrapper">
+                <table class="task-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>任务描述</th>
+                            <th>优先级</th>
+                            <th>发起人</th>
+                            <th>部门</th>
+                            <th>承接人</th>
+                            <th>状态</th>
+                            <th>承接时间</th>
+                            <th>预计完成</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if tasks %}
+                        {% for task in tasks %}
+                        <tr>
+                            <td class="id-cell">{{ task.id }}</td>
+                            <td class="desc-cell" data-full="{{ task.description }}">
+                                {{ task.description[:40] }}{% if task.description|length > 40 %}...{% endif %}
+                            </td>
+                            <td>
+                                <span class="priority-tag priority-{{ ['urgent', 'high', 'medium', 'low'][task.priority] }}">
+                                    {{ ['紧急', '高', '中', '低'][task.priority] }}
+                                </span>
+                            </td>
+                            <td>{{ task.initiator_real_name or task.initiator_name or '-' }}</td>
+                            <td>{{ task.dept_name or '-' }}</td>
+                            <td>{{ task.assignee_real_name or task.assignee_name or '-' }}</td>
+                            <td>
+                                <span class="status-tag status-{{ ['pending', 'accepted', 'in_progress', 'optimizing', 'completed', 'cancelled', 'rejected'][task.status] }}">
+                                    {{ ['待承接', '已承接', '进行中', '优化中', '已完成', '已取消', '不承接'][task.status] }}
+                                </span>
+                            </td>
+                            <td class="time-cell">{{ task.accept_time.strftime('%Y-%m-%d %H:%M') if task.accept_time else '-' }}</td>
+                            <td class="time-cell">{{ task.estimated_time.strftime('%Y-%m-%d %H:%M') if task.estimated_time else '-' }}</td>
+                        </tr>
+                        {% endfor %}
+                        {% else %}
+                        <tr>
+                            <td colspan="9" class="no-data">
+                                <i class="fas fa-inbox"></i>
+                                <p>暂无任务数据</p>
+                            </td>
+                        </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- 分页 -->
+            {% if total_pages > 1 %}
+            <div class="pagination">
+                <a href="?page=1{% if status %}&status={{ status }}{% endif %}{% if priority %}&priority={{ priority }}{% endif %}{% if dept_id %}&dept_id={{ dept_id }}{% endif %}{% if initiator_id %}&initiator_id={{ initiator_id }}{% endif %}{% if assignee_id %}&assignee_id={{ assignee_id }}{% endif %}" class="{% if page == 1 %}disabled{% endif %}">
+                    <i class="fas fa-angle-double-left"></i>
+                </a>
+                <a href="?page={{ page-1 }}{% if status %}&status={{ status }}{% endif %}{% if priority %}&priority={{ priority }}{% endif %}{% if dept_id %}&dept_id={{ dept_id }}{% endif %}{% if initiator_id %}&initiator_id={{ initiator_id }}{% endif %}{% if assignee_id %}&assignee_id={{ assignee_id }}{% endif %}" class="{% if page == 1 %}disabled{% endif %}">
+                    <i class="fas fa-angle-left"></i>
+                </a>
+                {% for p in range(1, total_pages + 1) %}
+                    {% if p >= page - 2 and p <= page + 2 %}
+                    <a href="?page={{ p }}{% if status %}&status={{ status }}{% endif %}{% if priority %}&priority={{ priority }}{% endif %}{% if dept_id %}&dept_id={{ dept_id }}{% endif %}{% if initiator_id %}&initiator_id={{ initiator_id }}{% endif %}{% if assignee_id %}&assignee_id={{ assignee_id }}{% endif %}" class="{% if p == page %}active{% endif %}">
+                        {{ p }}
+                    </a>
+                    {% endif %}
+                {% endfor %}
+                <a href="?page={{ page+1 }}{% if status %}&status={{ status }}{% endif %}{% if priority %}&priority={{ priority }}{% endif %}{% if dept_id %}&dept_id={{ dept_id }}{% endif %}{% if initiator_id %}&initiator_id={{ initiator_id }}{% endif %}{% if assignee_id %}&assignee_id={{ assignee_id }}{% endif %}" class="{% if page == total_pages %}disabled{% endif %}">
+                    <i class="fas fa-angle-right"></i>
+                </a>
+                <a href="?page={{ total_pages }}{% if status %}&status={{ status }}{% endif %}{% if priority %}&priority={{ priority }}{% endif %}{% if dept_id %}&dept_id={{ dept_id }}{% endif %}{% if initiator_id %}&initiator_id={{ initiator_id }}{% endif %}{% if assignee_id %}&assignee_id={{ assignee_id }}{% endif %}" class="{% if page == total_pages %}disabled{% endif %}">
+                    <i class="fas fa-angle-double-right"></i>
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</body>
+</html>

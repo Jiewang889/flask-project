@@ -1,0 +1,589 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="form-container">
+    <div class="form-header">
+        <a href="/bugs" class="back-btn">
+            <i class="fas fa-arrow-left"></i>
+        </a>
+        <div class="header-text">
+            <h1>{{ '编辑Bug' if bug and bug.id else '新建Bug' }}</h1>
+            <p>{{ '修改Bug信息' if bug and bug.id else '创建新的Bug报告' }}</p>
+        </div>
+    </div>
+
+    <form id="bugForm" class="bug-form">
+        <input type="hidden" id="bugId" value="{{ bug.id or '' }}">
+        <input type="hidden" id="taskId" value="{{ bug.task_id or task_id or '' }}">
+
+        <div class="form-card">
+            <div class="card-section">
+                <div class="section-title">
+                    <i class="fas fa-bug"></i>
+                    <span>Bug信息</span>
+                </div>
+                <div class="section-content">
+                    <div class="form-grid">
+                        <div class="form-item">
+                            <label for="task_id">关联任务</label>
+                            <select id="task_id" class="filter-select">
+                                <option value="">无关联任务</option>
+                                {% for task in tasks %}
+                                <option value="{{ task.id }}" {% if (bug and bug.task_id == task.id) or (task_id and task_id|int == task.id) %}selected{% endif %}>
+                                    #{{ task.id }} {{ task.description[:40] }}{% if task.description|length > 40 %}...{% endif %}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="form-item">
+                            <label for="severity">严重程度 <span class="required">*</span></label>
+                            <select id="severity" required>
+                                <option value="0" {% if bug and bug.severity == 0 %}selected{% endif %}>致命</option>
+                                <option value="1" {% if bug and bug.severity == 1 %}selected{% endif %}>高</option>
+                                <option value="2" {% if not bug or bug.severity == 2 %}selected{% endif %}>中</option>
+                                <option value="3" {% if bug and bug.severity == 3 %}selected{% endif %}>低</option>
+                            </select>
+                        </div>
+                        <div class="form-item full-width">
+                            <label for="title">Bug标题 <span class="required">*</span></label>
+                            <input type="text" id="title" required value="{{ bug.title or '' }}" placeholder="请输入Bug标题">
+                        </div>
+                    </div>
+                    <div class="form-item full-width">
+                            <label for="description">Bug描述</label>
+                            <textarea id="description" rows="4" placeholder="请详细描述Bug的现象和复现步骤...">{{ bug.description or '' }}</textarea>
+                        </div>
+                        <div class="form-item full-width">
+                            <label for="tags">标签</label>
+                            <div class="tag-selector" id="tagSelector">
+                                <div class="tag-list" id="selectedTags">
+                                    <span class="no-tags">未选择标签</span>
+                                </div>
+                                <div class="tag-options" id="tagOptions">
+                                    <div class="tag-option" id="addNewTag">
+                                        <i class="fas fa-plus"></i> 添加标签
+                                    </div>
+                                </div>
+                            </div>
+                            <input type="hidden" id="tagIds" value="">
+                        </div>
+                </div>
+            </div>
+
+            {% if bug %}
+            <div class="card-section">
+                <div class="section-title">
+                    <i class="fas fa-user"></i>
+                    <span>处理信息</span>
+                </div>
+                <div class="section-content">
+                    <div class="form-grid">
+                        <div class="form-item">
+                            <label for="assignee_id">处理人</label>
+                            <select id="assignee_id">
+                                <option value="">未分配</option>
+                                {% for u in users %}
+                                <option value="{{ u.id }}" {% if bug and bug.assignee_id == u.id %}selected{% endif %}>
+                                    {{ u.real_name or u.username }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="form-item">
+                            <label for="status">状态</label>
+                            <select id="status">
+                                <option value="0" {% if bug.status == 0 %}selected{% endif %}>待修复</option>
+                                <option value="1" {% if bug.status == 1 %}selected{% endif %}>修复中</option>
+                                <option value="2" {% if bug.status == 2 %}selected{% endif %}>已修复</option>
+                                <option value="3" {% if bug.status == 3 %}selected{% endif %}>已关闭</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="form-actions">
+            <a href="/bugs" class="btn-cancel">取消</a>
+            <button type="submit" class="btn-submit">
+                <i class="fas fa-save"></i>
+                {{ '保存修改' if bug and bug.id else '提交Bug' }}
+            </button>
+        </div>
+    </form>
+</div>
+
+<style>
+.form-container {
+    max-width: 600px;
+    margin: 0 auto;
+    padding: 24px;
+}
+
+.form-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.back-btn {
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f0f2f5;
+    border-radius: 8px;
+    color: #6c757d;
+    text-decoration: none;
+    transition: all 0.2s;
+}
+
+.back-btn:hover {
+    background: #e2e8f0;
+    color: #495057;
+}
+
+.header-text h1 {
+    margin: 0 0 4px 0;
+    font-size: 1.4rem;
+    font-weight: 600;
+    color: #1a1f36;
+}
+
+.header-text p {
+    margin: 0;
+    color: #6c757d;
+    font-size: 0.875rem;
+}
+
+.form-card {
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    overflow: hidden;
+}
+
+.card-section {
+    padding: 20px;
+    border-bottom: 1px solid #f0f2f5;
+}
+
+.card-section:last-child {
+    border-bottom: none;
+}
+
+.section-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 1rem;
+    font-weight: 600;
+    color: #1a1f36;
+    margin-bottom: 16px;
+}
+
+.section-title i {
+    color: #ef4444;
+}
+
+.section-content {
+    padding-left: 26px;
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+}
+
+.form-item {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.form-item.full-width {
+    grid-column: 1 / -1;
+}
+
+.form-item label {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: #555;
+}
+
+.required {
+    color: #ef4444;
+}
+
+.form-item input,
+.form-item select,
+.form-item textarea {
+    padding: 10px 14px;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    color: #1a1f36;
+    background: #fafbfc;
+    transition: all 0.2s;
+    width: 100%;
+}
+
+.filter-select {
+    width: 100%;
+    padding: 10px 14px;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    color: #1a1f36;
+    background: #fafbfc;
+    cursor: pointer;
+}
+
+.filter-select:focus {
+    outline: none;
+    border-color: #ef4444;
+    background: white;
+}
+
+.form-item input:focus,
+.form-item select:focus,
+.form-item textarea:focus {
+    outline: none;
+    border-color: #ef4444;
+    background: white;
+}
+
+.form-item textarea {
+    resize: vertical;
+    min-height: 100px;
+    line-height: 1.5;
+}
+
+.form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 20px;
+}
+
+.btn-cancel {
+    padding: 12px 24px;
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    color: #666;
+    text-decoration: none;
+}
+
+.btn-cancel:hover {
+    background: #f5f5f5;
+}
+
+.btn-submit {
+    padding: 12px 28px;
+    background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+    border: none;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: white;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.btn-submit:hover {
+    transform: translateY(-1px);
+}
+
+.tag-selector {
+    background: #fafbfc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 12px;
+}
+
+.tag-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-height: 32px;
+}
+
+.tag-list .no-tags {
+    color: #9ca3af;
+    font-size: 0.875rem;
+}
+
+.tag-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 16px;
+    font-size: 0.825rem;
+    font-weight: 500;
+    color: white;
+    background: #6b7280;
+}
+
+.tag-item .remove-tag {
+    cursor: pointer;
+    opacity: 0.8;
+    transition: opacity 0.2s;
+}
+
+.tag-item .remove-tag:hover {
+    opacity: 1;
+}
+
+.tag-options {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px dashed #e2e8f0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.tag-option {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 0.825rem;
+    cursor: pointer;
+    border: 1px solid #e2e8f0;
+    color: #6b7280;
+    transition: all 0.2s;
+}
+
+.tag-option:hover {
+    background: #f0f2f5;
+}
+
+.tag-option.selected {
+    background: #e2e8f0;
+    border-color: #9ca3af;
+}
+
+.tag-option.new-tag {
+    color: #ef4444;
+    border-color: #ef4444;
+}
+
+.tag-option.new-tag:hover {
+    background: #fef2f2;
+}
+
+@media (max-width: 768px) {
+    .form-container {
+        padding: 16px;
+    }
+    
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .form-actions {
+        flex-direction: column;
+    }
+    
+    .btn-cancel,
+    .btn-submit {
+        width: 100%;
+        justify-content: center;
+    }
+}
+</style>
+
+<script>
+const selectedTags = [];
+
+document.addEventListener('DOMContentLoaded', async function() {
+    await loadTags();
+});
+
+async function loadTags() {
+    const bugId = document.getElementById('bugId').value;
+    
+    const tagResponse = await fetch('/bug/tags');
+    const tagResult = await tagResponse.json();
+    
+    if (tagResult.code === 0) {
+        const tagOptions = document.getElementById('tagOptions');
+        tagOptions.innerHTML = '';
+        
+        tagResult.data.forEach(tag => {
+            const option = document.createElement('div');
+            option.className = 'tag-option';
+            option.dataset.tagId = tag.id;
+            option.dataset.tagColor = tag.color;
+            option.textContent = tag.name;
+            option.style.borderColor = tag.color;
+            option.style.color = tag.color;
+            option.addEventListener('click', () => toggleTag(tag));
+            tagOptions.appendChild(option);
+        });
+        
+        const addButton = document.createElement('div');
+        addButton.className = 'tag-option new-tag';
+        addButton.innerHTML = '<i class="fas fa-plus"></i> 添加标签';
+        addButton.addEventListener('click', showAddTagModal);
+        tagOptions.appendChild(addButton);
+        
+        if (bugId) {
+            const bugTagsResponse = await fetch(`/bug/${bugId}/tags`);
+            const bugTagsResult = await bugTagsResponse.json();
+            if (bugTagsResult.code === 0) {
+                bugTagsResult.data.forEach(tag => {
+                    selectedTags.push(tag);
+                });
+                updateTagDisplay();
+            }
+        }
+    }
+}
+
+function toggleTag(tag) {
+    const index = selectedTags.findIndex(t => t.id === tag.id);
+    if (index > -1) {
+        selectedTags.splice(index, 1);
+    } else {
+        selectedTags.push(tag);
+    }
+    updateTagDisplay();
+}
+
+function updateTagDisplay() {
+    const tagList = document.getElementById('selectedTags');
+    const tagIdsInput = document.getElementById('tagIds');
+    
+    if (selectedTags.length === 0) {
+        tagList.innerHTML = '<span class="no-tags">未选择标签</span>';
+        tagIdsInput.value = '';
+    } else {
+        tagList.innerHTML = '';
+        selectedTags.forEach(tag => {
+            const tagItem = document.createElement('span');
+            tagItem.className = 'tag-item';
+            tagItem.style.background = tag.color;
+            tagItem.innerHTML = `${tag.name} <span class="remove-tag" onclick="removeTag(${tag.id})">×</span>`;
+            tagList.appendChild(tagItem);
+        });
+        tagIdsInput.value = selectedTags.map(t => t.id).join(',');
+    }
+    
+    document.querySelectorAll('.tag-option').forEach(option => {
+        const tagId = parseInt(option.dataset.tagId);
+        if (tagId && selectedTags.some(t => t.id === tagId)) {
+            option.classList.add('selected');
+        } else {
+            option.classList.remove('selected');
+        }
+    });
+}
+
+function removeTag(tagId) {
+    const index = selectedTags.findIndex(t => t.id === tagId);
+    if (index > -1) {
+        selectedTags.splice(index, 1);
+        updateTagDisplay();
+    }
+}
+
+function showAddTagModal() {
+    const tagName = prompt('请输入新标签名称：');
+    if (tagName && tagName.trim()) {
+        createTag(tagName.trim());
+    }
+}
+
+async function createTag(name) {
+    try {
+        const response = await fetch('/bug/tags', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name })
+        });
+        const result = await response.json();
+        if (result.code === 0) {
+            alert('标签创建成功');
+            await loadTags();
+        } else {
+            alert(result.message);
+        }
+    } catch (error) {
+        alert('创建失败');
+    }
+}
+
+document.getElementById('bugForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    const bugId = document.getElementById('bugId').value;
+    const title = document.getElementById('title').value;
+    const severity = document.getElementById('severity').value;
+    const description = document.getElementById('description').value;
+    const taskId = document.getElementById('taskId').value;
+    const assignee_id = document.getElementById('assignee_id')?.value;
+    const status = document.getElementById('status')?.value;
+    
+    if (!title) {
+        alert('Bug标题不能为空');
+        return;
+    }
+    
+    const data = {
+        title,
+        severity: parseInt(severity),
+        description,
+        task_id: taskId ? parseInt(taskId) : null
+    };
+    
+    if (assignee_id !== undefined) {
+        data.assignee_id = assignee_id ? parseInt(assignee_id) : null;
+    }
+    
+    if (status !== undefined) {
+        data.status = parseInt(status);
+    }
+    
+    const url = bugId ? `/bugs/${bugId}` : '/bugs';
+    const method = bugId ? 'PUT' : 'POST';
+    
+    try {
+        const response = await fetch(url, {
+            method,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        });
+        
+        const result = await response.json();
+        
+        if (result.code === 0) {
+            if (bugId && selectedTags.length > 0) {
+                await fetch('/bug/tags/batch', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ bug_id: parseInt(bugId), tag_ids: selectedTags.map(t => t.id) })
+                });
+            }
+            alert(bugId ? '修改成功' : '提交成功');
+            window.location.href = '/bugs';
+        } else {
+            alert(result.message);
+        }
+    } catch (error) {
+        alert('操作失败，请稍后重试');
+    }
+});
+</script>
+{% endblock %}

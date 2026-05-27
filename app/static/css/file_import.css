@@ -1,0 +1,445 @@
+/* 文件导入页面样式 */
+.subtitle {
+    color: #7f8c8d;
+    font-size: 16px;
+    margin-top: 5px;
+}
+
+.function-description {
+    color: #5d6d7e;
+    margin-bottom: 20px;
+}
+
+/* 表单样式 */
+.form-control {
+    width: 100%;
+    max-width: 400px;
+    padding: 10px 15px;
+    border: 2px solid #e9ecef;
+    border-radius: 8px;
+    font-size: 16px;
+    transition: all 0.3s;
+}
+
+.form-control:focus {
+    border-color: #3498db;
+    box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+}
+
+.form-help {
+    font-size: 14px;
+    color: #7f8c8d;
+    margin-top: 5px;
+}
+
+/* 文件夹信息样式 */
+.folder-info {
+    background: #f8f9fa;
+    border-radius: 10px;
+    padding: 20px;
+    margin: 20px 0;
+    border-left: 4px solid #3498db;
+}
+
+.info-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 15px;
+    margin-top: 15px;
+}
+
+.info-item {
+    display: flex;
+    align-items: center;
+    padding: 10px;
+    background: white;
+    border-radius: 5px;
+}
+
+.info-label {
+    font-weight: 600;
+    color: #2c3e50;
+    min-width: 100px;
+}
+
+.info-value {
+    color: #34495e;
+    font-family: 'Courier New', monospace;
+}
+
+/* 上传区域样式 */
+.upload-section {
+    margin: 30px 0;
+}
+
+.upload-area {
+    border: 2px dashed #bdc3c7;
+    border-radius: 10px;
+    padding: 40px 20px;
+    text-align: center;
+    transition: all 0.3s;
+    background: #fafbfc;
+    cursor: pointer;
+}
+
+.upload-area:hover {
+    border-color: #3498db;
+    background: #f0f8ff;
+}
+
+.upload-area.dragover {
+    border-color: #27ae60;
+    background: #f0fff4;
+    transform: scale(1.02);
+}
+
+.upload-content i {
+    font-size: 48px;
+    color: #bdc3c7;
+    margin-bottom: 15px;
+}
+
+.upload-content h5 {
+    margin: 10px 0;
+    color: #2c3e50;
+}
+
+.upload-content p {
+    color: #7f8c8d;
+    margin: 5px 0;
+}
+
+.file-size-limit {
+    font-size: 14px;
+    color: #e74c3c;
+}
+
+/* 文件列表样式 */
+.file-list {
+    margin-top: 20px;
+    padding: 20px;
+    background: white;
+    border-radius: 10px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.selected-files {
+    max-height: 300px;
+    overflow-y: auto;
+    margin: 15px 0;
+}
+
+.file-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 15px;
+    border-bottom: 1px solid #ecf0f1;
+    transition: background 0.3s;
+}
+
+.file-item:hover {
+    background: #f8f9fa;
+}
+
+.file-item:last-child {
+    border-bottom: none;
+}
+
+.file-info {
+    display: flex;
+    align-items: center;
+    flex: 1;
+}
+
+.file-icon {
+    width: 24px;
+    height: 24px;
+    margin-right: 10px;
+    background: #3498db;
+    border-radius: 3px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 12px;
+}
+
+.file-name {
+    font-weight: 500;
+    color: #2c3e50;
+}
+
+.file-size {
+    color: #7f8c8d;
+    font-size: 14px;
+    margin-left: 10px;
+}
+
+.file-actions {
+    display: flex;
+    gap: 10px;
+}
+
+.file-status {
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.status-pending {
+    background: #fff3cd;
+    color: #856404;
+}
+
+.status-uploading {
+    background: #cce5ff;
+    color: #004085;
+}
+
+.status-completed {
+    background: #d4edda;
+    color: #155724;
+}
+
+.status-error {
+    background: #f8d7da;
+    color: #721c24;
+}
+
+.upload-actions {
+    display: flex;
+    gap: 15px;
+    justify-content: flex-end;
+    margin-top: 20px;
+    padding-top: 15px;
+    border-top: 1px solid #ecf0f1;
+}
+
+/* 上传进度样式 */
+.upload-progress {
+    margin-top: 20px;
+    padding: 20px;
+    background: white;
+    border-radius: 10px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.progress-container {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    margin: 15px 0;
+}
+
+.progress-bar {
+    flex: 1;
+    height: 12px;
+    background: #ecf0f1;
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #27ae60, #2ecc71);
+    border-radius: 6px;
+    transition: width 0.3s;
+    width: 0%;
+}
+
+.progress-text {
+    min-width: 50px;
+    font-weight: 600;
+    color: #2c3e50;
+}
+
+.upload-details {
+    font-size: 14px;
+    color: #7f8c8d;
+}
+
+/* 文件夹预览样式 */
+.folder-preview {
+    margin-top: 30px;
+}
+
+.preview-container {
+    background: white;
+    border-radius: 10px;
+    padding: 20px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.folder-contents {
+    max-height: 400px;
+    overflow-y: auto;
+}
+
+.content-item {
+    display: flex;
+    align-items: center;
+    padding: 10px 15px;
+    border-bottom: 1px solid #f1f2f6;
+    transition: background 0.3s;
+}
+
+.content-item:hover {
+    background: #f8f9fa;
+}
+
+.content-item:last-child {
+    border-bottom: none;
+}
+
+.content-icon {
+    width: 32px;
+    height: 32px;
+    margin-right: 15px;
+    background: #95a5a6;
+    border-radius: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+}
+
+.content-icon.excel {
+    background: #27ae60;
+}
+
+.content-icon.csv {
+    background: #3498db;
+}
+
+.content-icon.other {
+    background: #95a5a6;
+}
+
+.content-info {
+    flex: 1;
+}
+
+.content-name {
+    font-weight: 500;
+    color: #2c3e50;
+}
+
+.content-meta {
+    font-size: 12px;
+    color: #7f8c8d;
+    margin-top: 2px;
+}
+
+.content-actions {
+    display: flex;
+    gap: 10px;
+}
+
+/* 消息区域样式 */
+.message-area {
+    margin-top: 20px;
+}
+
+.message {
+    padding: 15px;
+    border-radius: 8px;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.message.success {
+    background: #d4edda;
+    color: #155724;
+    border: 1px solid #c3e6cb;
+}
+
+.message.error {
+    background: #f8d7da;
+    color: #721c24;
+    border: 1px solid #f5c6cb;
+}
+
+.message.warning {
+    background: #fff3cd;
+    color: #856404;
+    border: 1px solid #ffeaa7;
+}
+
+.message.info {
+    background: #cce5ff;
+    color: #004085;
+    border: 1px solid #b3d7ff;
+}
+
+.message-close {
+    background: none;
+    border: none;
+    font-size: 18px;
+    cursor: pointer;
+    color: inherit;
+}
+
+/* 图标样式 */
+.icon-refresh::before { content: "🔄"; }
+.icon-clear::before { content: "🗑️"; }
+.icon-upload::before { content: "📤"; }
+.icon-file::before { content: "📄"; }
+.icon-folder::before { content: "📁"; }
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+    .info-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .upload-actions {
+        flex-direction: column;
+    }
+
+    .file-actions, .content-actions {
+        flex-direction: column;
+        gap: 5px;
+    }
+
+    .file-item, .content-item {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+    }
+
+    .file-info {
+        width: 100%;
+    }
+}
+
+.icon-download::before { content: "📥"; }
+
+/* 下载进度样式 */
+.file-progress {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 10px;
+    padding: 10px;
+    background: #f8f9fa;
+    border-radius: 5px;
+}
+
+.current-file {
+    font-size: 14px;
+    color: #2c3e50;
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.file-count {
+    font-size: 14px;
+    color: #7f8c8d;
+    font-weight: 600;
+}

@@ -1,0 +1,317 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+.page-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+    color: #2c3e50;
+}
+
+.page-title i {
+    color: #667eea;
+}
+
+.notification-container {
+    background: white;
+    border-radius: 16px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+    overflow: hidden;
+}
+
+.notification-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px;
+    border-bottom: 1px solid #f3f4f6;
+}
+
+.notification-header h2 {
+    font-size: 1.2rem;
+    color: #2c3e50;
+    margin: 0;
+}
+
+.notification-actions {
+    display: flex;
+    gap: 10px;
+}
+
+.btn-action {
+    padding: 8px 16px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 500;
+    transition: all 0.3s;
+}
+
+.btn-action.primary {
+    background: #667eea;
+    color: white;
+}
+
+.btn-action.primary:hover {
+    background: #5a67d8;
+}
+
+.btn-action.secondary {
+    background: #f3f4f6;
+    color: #374151;
+}
+
+.btn-action.secondary:hover {
+    background: #e5e7eb;
+}
+
+.notification-list {
+    padding: 0;
+    margin: 0;
+    list-style: none;
+}
+
+.notification-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 15px;
+    padding: 15px 20px;
+    border-bottom: 1px solid #f3f4f6;
+    cursor: pointer;
+    transition: background 0.3s;
+}
+
+.notification-item:hover {
+    background: #f9fafb;
+}
+
+.notification-item.unread {
+    background: #fef3c7;
+}
+
+.notification-item.unread:hover {
+    background: #fde68a;
+}
+
+.notification-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+    flex-shrink: 0;
+}
+
+.notification-icon.task { background: #dbeafe; color: #2563eb; }
+.notification-icon.bug { background: #fee2e2; color: #dc2626; }
+.notification-icon.comment { background: #d1fae5; color: #059669; }
+.notification-icon.system { background: #e0e7ff; color: #6366f1; }
+
+.notification-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.notification-title {
+    font-weight: 600;
+    color: #2c3e50;
+    margin-bottom: 4px;
+}
+
+.notification-text {
+    font-size: 0.9rem;
+    color: #6b7280;
+    margin-bottom: 6px;
+}
+
+.notification-time {
+    font-size: 0.8rem;
+    color: #9ca3af;
+}
+
+.notification-status {
+    flex-shrink: 0;
+}
+
+.status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #f59e0b;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: #9ca3af;
+}
+
+.empty-state i {
+    font-size: 3rem;
+    margin-bottom: 15px;
+    color: #d1d5db;
+}
+
+.pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    padding: 20px;
+}
+
+.pagination a {
+    padding: 8px 16px;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    text-decoration: none;
+    color: #374151;
+    transition: all 0.3s;
+}
+
+.pagination a:hover {
+    background: #f3f4f6;
+}
+
+.pagination a.active {
+    background: #667eea;
+    color: white;
+    border-color: #667eea;
+}
+
+.pagination span {
+    color: #9ca3af;
+}
+
+.badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    background: #ef4444;
+    color: white;
+}
+</style>
+
+<h1 class="page-title">
+    <i class="fas fa-bell"></i>
+    通知中心
+    {% if unread_count > 0 %}
+    <span class="badge">{{ unread_count }}</span>
+    {% endif %}
+</h1>
+
+<div class="notification-container">
+    <div class="notification-header">
+        <h2>我的通知</h2>
+        <div class="notification-actions">
+            {% if unread_count > 0 %}
+            <button class="btn-action secondary" onclick="markAllAsRead()">全部已读</button>
+            {% endif %}
+        </div>
+    </div>
+    
+    <ul class="notification-list">
+        {% if notifications %}
+        {% for notification in notifications %}
+        <li class="notification-item {% if not notification.is_read %}unread{% endif %}" 
+            onclick="markAsRead('{{ notification.id }}')">
+            <div class="notification-icon {{ notification.type.split('_')[0] }}">
+                {% if notification.type == 'task_assigned' or notification.type == 'task_completed' %}
+                <i class="fas fa-tasks"></i>
+                {% elif notification.type == 'bug_created' %}
+                <i class="fas fa-bug"></i>
+                {% elif notification.type == 'comment_added' %}
+                <i class="fas fa-comment"></i>
+                {% else %}
+                <i class="fas fa-info-circle"></i>
+                {% endif %}
+            </div>
+            <div class="notification-content">
+                <div class="notification-title">{{ notification.title }}</div>
+                <div class="notification-text">{{ notification.content }}</div>
+                <div class="notification-time">{{ notification.created_at.strftime('%Y-%m-%d %H:%M') }}</div>
+            </div>
+            {% if not notification.is_read %}
+            <div class="notification-status">
+                <span class="status-dot"></span>
+            </div>
+            {% endif %}
+        </li>
+        {% endfor %}
+        {% else %}
+        <li>
+            <div class="empty-state">
+                <i class="fas fa-bell-slash"></i>
+                <p>暂无通知</p>
+            </div>
+        </li>
+        {% endif %}
+    </ul>
+    
+    {% if total > per_page %}
+    <div class="pagination">
+        {% if page > 1 %}
+        <a href="?page={{ page - 1 }}">上一页</a>
+        {% endif %}
+        <span>第 {{ page }} 页，共 {{ (total + per_page - 1) // per_page }} 页</span>
+        {% if page < (total + per_page - 1) // per_page %}
+        <a href="?page={{ page + 1 }}">下一页</a>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+
+<script>
+function markAsRead(notificationId) {
+    fetch(`/api/notifications/${notificationId}/read`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + localStorage.getItem('token')
+        }
+    }).then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            const element = document.querySelector(`[onclick="markAsRead('${notificationId}')"]`);
+            if (element) {
+                element.classList.remove('unread');
+                const statusDot = element.querySelector('.status-dot');
+                if (statusDot) {
+                    statusDot.remove();
+                }
+            }
+        }
+    });
+}
+
+function markAllAsRead() {
+    fetch('/api/notifications/read-all', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + localStorage.getItem('token')
+        }
+    }).then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            document.querySelectorAll('.notification-item.unread').forEach(item => {
+                item.classList.remove('unread');
+            });
+            document.querySelectorAll('.status-dot').forEach(dot => {
+                dot.remove();
+            });
+            document.querySelector('.badge')?.remove();
+        }
+    });
+}
+</script>
+{% endblock %}

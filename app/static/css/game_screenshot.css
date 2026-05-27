@@ -1,0 +1,25 @@
+body { font-family: Arial, sans-serif; margin: 20px; background-color: #f5f5f5; }
+.container { max-width: 1200px; margin: 0 auto; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+.header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; border-radius: 10px; margin-bottom: 20px; }
+.filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin: 20px 0; padding: 15px; background: #f8f9fa; border-radius: 8px; }
+.filter-group { margin-bottom: 15px; }
+.filter-group label { display: block; margin-bottom: 5px; font-weight: bold; }
+.filter-group select, .filter-group input { width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; }
+.buttons { text-align: center; margin: 20px 0; }
+.btn { background: #667eea; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; margin: 0 5px; }
+.btn:hover { background: #5a6fd8; }
+.chart-container { margin: 20px 0; text-align: center; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin: 20px 0; }
+.stat-card { background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); border-left: 4px solid #667eea; }
+.stat-card h3 { margin: 0 0 10px 0; color: #333; font-size: 14px; }
+.stat-card p { margin: 0; font-size: 24px; font-weight: bold; color: #667eea; }
+table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
+th { background-color: #f8f9fa; color: #495057; }
+tr:hover { background-color: #f5f5f5; }
+.section { margin: 30px 0; }
+.section-title { border-left: 4px solid #667eea; padding-left: 10px; color: #495057; }
+.loading { text-align: center; padding: 20px; }
+.filter-tags { margin-top: 10px; }
+.filter-tag { display: inline-block; background: #667eea; color: white; padding: 3px 8px; border-radius: 12px; margin: 2px 5px 2px 0; font-size: 12px; }
+.filter-tag .remove { margin-left: 5px; cursor: pointer; }

@@ -1,0 +1,379 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+.filter-section {
+    background: white;
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 20px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+}
+
+.filter-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 15px;
+}
+
+.filter-item {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.filter-item label {
+    font-size: 0.85rem;
+    color: #6b7280;
+    font-weight: 500;
+}
+
+.filter-select, .filter-input {
+    padding: 10px 12px;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    background: white;
+    transition: border-color 0.3s;
+}
+
+.filter-select:focus, .filter-input:focus {
+    outline: none;
+    border-color: #667eea;
+}
+
+.filter-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+    justify-content: flex-end;
+}
+
+.btn-filter {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-weight: 500;
+    transition: all 0.3s;
+}
+
+.btn-filter.primary {
+    background: #667eea;
+    color: white;
+}
+
+.btn-filter.primary:hover {
+    background: #5a67d8;
+}
+
+.btn-filter.secondary {
+    background: #f3f4f6;
+    color: #374151;
+}
+
+.btn-filter.secondary:hover {
+    background: #e5e7eb;
+}
+
+.summary-cards {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.summary-card {
+    background: white;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+}
+
+.summary-card .summary-value {
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: #667eea;
+    margin-bottom: 5px;
+}
+
+.summary-card .summary-label {
+    font-size: 0.85rem;
+    color: #6b7280;
+}
+
+.table-container {
+    background: white;
+    border-radius: 16px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+    overflow: hidden;
+}
+
+.table-wrapper {
+    overflow-x: auto;
+}
+
+.audit-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.audit-table th, .audit-table td {
+    padding: 15px;
+    text-align: left;
+    border-bottom: 1px solid #f3f4f6;
+}
+
+.audit-table th {
+    background: #f9fafb;
+    font-weight: 600;
+    color: #374151;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.audit-table tr:hover {
+    background: #f9fafb;
+}
+
+.action-badge {
+    padding: 4px 12px;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+.action-badge.create { background: #dcfce7; color: #166534; }
+.action-badge.update { background: #dbeafe; color: #1e40af; }
+.action-badge.delete { background: #fee2e2; color: #991b1b; }
+.action-badge.view { background: #fef3c7; color: #92400e; }
+.action-badge.login { background: #d1fae5; color: #065f46; }
+.action-badge.logout { background: #e0e7ff; color: #4338ca; }
+
+.module-badge {
+    padding: 4px 12px;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    background: #f3f4f6;
+    color: #374151;
+}
+
+.log-time {
+    color: #9ca3af;
+    font-size: 0.85rem;
+}
+
+.pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    padding: 20px;
+}
+
+.pagination a {
+    padding: 8px 16px;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    text-decoration: none;
+    color: #374151;
+    transition: all 0.3s;
+}
+
+.pagination a:hover {
+    background: #f3f4f6;
+}
+
+.pagination a.active {
+    background: #667eea;
+    color: white;
+    border-color: #667eea;
+}
+
+.pagination span {
+    color: #9ca3af;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: #9ca3af;
+}
+
+.empty-state i {
+    font-size: 3rem;
+    margin-bottom: 15px;
+    color: #d1d5db;
+}
+
+@media (max-width: 1000px) {
+    .filter-row {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .summary-cards {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 600px) {
+    .filter-row {
+        grid-template-columns: 1fr;
+    }
+    
+    .summary-cards {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+
+<h1 class="page-title">
+    <i class="fas fa-shield-alt"></i>
+    审计日志
+</h1>
+
+<div class="summary-cards">
+    <div class="summary-card">
+        <div class="summary-value">{{ summary.total }}</div>
+        <div class="summary-label">总操作记录</div>
+    </div>
+    <div class="summary-card">
+        <div class="summary-value">{{ summary.today }}</div>
+        <div class="summary-label">今日操作</div>
+    </div>
+    <div class="summary-card">
+        <div class="summary-value">{{ summary.action_stats|length }}</div>
+        <div class="summary-label">操作类型</div>
+    </div>
+    <div class="summary-card">
+        <div class="summary-value">{{ summary.module_stats|length }}</div>
+        <div class="summary-label">涉及模块</div>
+    </div>
+</div>
+
+<div class="filter-section">
+    <div class="filter-row">
+        <div class="filter-item">
+            <label for="module">操作模块</label>
+            <select id="module" name="module" class="filter-select">
+                <option value="">全部模块</option>
+                {% for m in modules %}
+                <option value="{{ m.value }}" {% if module == m.value %}selected{% endif %}>
+                    {{ m.label }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="filter-item">
+            <label for="action">操作类型</label>
+            <select id="action" name="action" class="filter-select">
+                <option value="">全部操作</option>
+                {% for a in actions %}
+                <option value="{{ a.value }}" {% if action == a.value %}selected{% endif %}>
+                    {{ a.label }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="filter-item">
+            <label for="start_time">开始时间</label>
+            <input type="datetime-local" id="start_time" name="start_time" 
+                   value="{{ start_time }}" class="filter-input">
+        </div>
+        <div class="filter-item">
+            <label for="end_time">结束时间</label>
+            <input type="datetime-local" id="end_time" name="end_time" 
+                   value="{{ end_time }}" class="filter-input">
+        </div>
+    </div>
+    <div class="filter-actions">
+        <button type="button" class="btn-filter secondary" onclick="resetFilter()">重置</button>
+        <button type="submit" form="filterForm" class="btn-filter primary">筛选</button>
+    </div>
+    <form id="filterForm" method="GET" action="/audit/logs" style="display: none;">
+        <input type="hidden" id="filterModule" name="module">
+        <input type="hidden" id="filterAction" name="action">
+        <input type="hidden" id="filterStart" name="start_time">
+        <input type="hidden" id="filterEnd" name="end_time">
+    </form>
+</div>
+
+<div class="table-container">
+    <div class="table-wrapper">
+        <table class="audit-table">
+            <thead>
+                <tr>
+                    <th>时间</th>
+                    <th>操作人</th>
+                    <th>模块</th>
+                    <th>操作</th>
+                    <th>目标</th>
+                    <th>IP地址</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if logs %}
+                {% for log in logs %}
+                <tr>
+                    <td><span class="log-time">{{ log.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</span></td>
+                    <td>{{ log.username }}</td>
+                    <td><span class="module-badge">{{ log.module }}</span></td>
+                    <td><span class="action-badge {{ log.action }}">{{ log.action }}</span></td>
+                    <td>
+                        {% if log.target_id %}
+                        <span title="{{ log.target_name }}">#{{ log.target_id }} {{ log.target_name[:30] }}{% if log.target_name|length > 30 %}...{% endif %}</span>
+                        {% else %}
+                        -
+                        {% endif %}
+                    </td>
+                    <td>{{ log.ip_address or '-' }}</td>
+                </tr>
+                {% endfor %}
+                {% else %}
+                <tr>
+                    <td colspan="6">
+                        <div class="empty-state">
+                            <i class="fas fa-file-alt"></i>
+                            <p>暂无审计日志记录</p>
+                        </div>
+                    </td>
+                </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+    
+    {% if total > per_page %}
+    <div class="pagination">
+        {% if page > 1 %}
+        <a href="?page={{ page - 1 }}&module={{ module or '' }}&action={{ action or '' }}&start_time={{ start_time or '' }}&end_time={{ end_time or '' }}">上一页</a>
+        {% endif %}
+        <span>第 {{ page }} 页，共 {{ (total + per_page - 1) // per_page }} 页</span>
+        {% if page < (total + per_page - 1) // per_page %}
+        <a href="?page={{ page + 1 }}&module={{ module or '' }}&action={{ action or '' }}&start_time={{ start_time or '' }}&end_time={{ end_time or '' }}">下一页</a>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+
+<script>
+function resetFilter() {
+    document.getElementById('module').value = '';
+    document.getElementById('action').value = '';
+    document.getElementById('start_time').value = '';
+    document.getElementById('end_time').value = '';
+    document.getElementById('filterForm').submit();
+}
+
+document.querySelector('.btn-filter.primary').addEventListener('click', function() {
+    document.getElementById('filterModule').value = document.getElementById('module').value;
+    document.getElementById('filterAction').value = document.getElementById('action').value;
+    document.getElementById('filterStart').value = document.getElementById('start_time').value;
+    document.getElementById('filterEnd').value = document.getElementById('end_time').value;
+    document.getElementById('filterForm').submit();
+});
+</script>
+{% endblock %}

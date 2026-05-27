@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>直播时长数据分析</title>
+    <!-- 引入Bootstrap用于样式和组件 -->
+    <link href="https://cdn.staticfile.org/twitter-bootstrap/5.1.3/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.staticfile.org/bootstrap-icons/1.7.2/font/bootstrap-icons.css" rel="stylesheet">
+    <!-- 引入ECharts用于数据可视化 -->
+    <script src="https://cdn.staticfile.org/echarts/5.4.3/echarts.min.js"></script>
+    <!-- 引入自定义CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/live_analysis.css') }}">
+</head>
+<body>
+    <div class="container">
+        <h1>直播时长数据分析</h1>
+        
+        <!-- 统计卡片 -->
+        <div class="stats-container">
+            <div class="stat-card">
+                <i class="bi bi-person-check"></i>
+                <div class="stat-value" id="anchorCount">--</div>
+                <div class="stat-label">主播总数</div>
+            </div>
+            <div class="stat-card">
+                <i class="bi bi-file-text"></i>
+                <div class="stat-value" id="totalRecords">--</div>
+                <div class="stat-label">总记录数</div>
+            </div>
+            <div class="stat-card">
+                <i class="bi bi-calendar-today"></i>
+                <div class="stat-value" id="todayCount">--</div>
+                <div class="stat-label">今日新增</div>
+            </div>
+            <div class="stat-card">
+                <i class="bi bi-check-circle"></i>
+                <div class="stat-value" id="completedRecords">--</div>
+                <div class="stat-label">已完成数据</div>
+            </div>
+        </div>
+
+        <!-- 筛选控件区域 -->
+        <div class="filter-container">
+            <div class="row">
+                <div class="col-md-3 mb-3">
+                    <label for="anchorSelect" class="form-label">选择主播</label>
+                    <select id="anchorSelect" class="form-select" multiple size="5">
+                        <option value="" selected disabled>加载中...</option>
+                    </select>
+                    <small class="text-muted">按住Ctrl键可多选</small>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">快速时间范围</label>
+                    <div class="btn-group-vertical w-100">
+                        <button id="btnLast3Days" class="btn btn-outline-primary mb-2">近3天</button>
+                        <button id="btnLast7Days" class="btn btn-outline-primary">近7天</button>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label for="startDate" class="form-label">开始日期</label>
+                    <input type="date" id="startDate" class="form-control">
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label for="endDate" class="form-label">结束日期</label>
+                    <input type="date" id="endDate" class="form-control">
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-md-12 text-center">
+                    <button id="btnApplyFilter" class="btn btn-primary me-2">应用筛选</button>
+                    <button id="btnResetFilter" class="btn btn-outline-secondary">重置筛选</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 图表区域 -->
+        <div class="charts-container">
+            <!-- 趋势图 -->
+            <div class="chart-box">
+                <div class="chart-header">
+                    <h3>数据趋势图</h3>
+                    <div class="chart-actions">
+                        <select id="trendChartType" class="form-select form-select-sm">
+                            <option value="line">折线图</option>
+                            <option value="bar">柱状图</option>
+                        </select>
+                    </div>
+                </div>
+                <div id="trendChart" class="chart">
+                    <div class="loading">加载中</div>
+                </div>
+            </div>
+
+            <!-- 时长统计分析图 -->
+            <div class="chart-box">
+                <div class="chart-header">
+                    <h3>时长统计分析图</h3>
+                    <div class="chart-actions">
+                        <select id="durationChartType" class="form-select form-select-sm">
+                            <option value="bar">柱状图</option>
+                            <option value="line">折线图</option>
+                        </select>
+                    </div>
+                </div>
+                <div id="durationChart" class="chart">
+                    <div class="loading">加载中</div>
+                </div>
+            </div>
+
+            <!-- 主播排名图 -->
+            <div class="chart-box">
+                <div class="chart-header">
+                    <h3>主播数据统计</h3>
+                    <div class="chart-actions">
+                        <select id="anchorChartType" class="form-select form-select-sm">
+                            <option value="bar">柱状图</option>
+                            <option value="line">折线图</option>
+                        </select>
+                    </div>
+                </div>
+                <div id="anchorChart" class="chart">
+                    <div class="loading">加载中</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 刷新按钮 -->
+        <button class="refresh-button" onclick="refreshAnalysisData()">
+            <i class="bi bi-arrow-clockwise"></i> 刷新数据
+        </button>
+    </div>
+
+    <!-- 引入自定义JS -->
+    <script src="{{ url_for('static', filename='js/live_analysis.js') }}"></script>
+</body>
+</html>

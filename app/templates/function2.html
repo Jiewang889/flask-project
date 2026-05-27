@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <div class="header">
+        <h2>功能模块2 - 系统工具</h2>
+        <div class="header-actions">
+            <button class="btn btn-primary">
+                <i class="fas fa-cogs"></i> 执行工具
+            </button>
+        </div>
+    </div>
+
+    <div class="function-container">
+        <div class="function-header">
+            <h3 class="function-title">功能模块2 - 系统工具</h3>
+            <p class="function-description">系统维护和优化工具集合，帮助您管理系统性能和配置</p>
+        </div>
+
+        <div class="tools-grid">
+            <div class="tool-card">
+                <div class="tool-icon">
+                    <i class="fas fa-broom"></i>
+                </div>
+                <h4>系统清理</h4>
+                <p>清理临时文件、缓存和日志文件，释放磁盘空间</p>
+                <button class="btn btn-outline">运行工具</button>
+            </div>
+
+            <div class="tool-card">
+                <div class="tool-icon">
+                    <i class="fas fa-database"></i>
+                </div>
+                <h4>数据库优化</h4>
+                <p>优化数据库性能，修复索引和表结构</p>
+                <button class="btn btn-outline">运行工具</button>
+            </div>
+
+            <div class="tool-card">
+                <div class="tool-icon">
+                    <i class="fas fa-shield-alt"></i>
+                </div>
+                <h4>安全检查</h4>
+                <p>系统安全扫描和漏洞检测</p>
+                <button class="btn btn-outline">运行工具</button>
+            </div>
+
+            <div class="tool-card">
+                <div class="tool-icon">
+                    <i class="fas fa-chart-bar"></i>
+                </div>
+                <h4>性能分析</h4>
+                <p>系统性能监控和分析报告</p>
+                <button class="btn btn-outline">运行工具</button>
+            </div>
+        </div>
+    </div>
+{% endblock %}

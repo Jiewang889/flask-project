@@ -1,0 +1,411 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="search-container">
+    <div class="search-header">
+        <div class="search-box-wrapper">
+            <div class="search-box">
+                <i class="fas fa-search"></i>
+                <input type="text" id="searchInput" value="{{ keyword }}" placeholder="搜索任务、Bug、改进建议...">
+                <button type="button" id="searchBtn" class="search-btn">
+                    <i class="fas fa-search"></i>
+                </button>
+            </div>
+        </div>
+        {% if keyword %}
+        <div class="search-stats">
+            <span>找到 <strong>{{ total }}</strong> 条结果</span>
+        </div>
+        {% endif %}
+    </div>
+
+    {% if keyword %}
+    <div class="search-results">
+        {% if total > 0 %}
+        {% if results.tasks %}
+        <div class="result-section">
+            <div class="section-header">
+                <i class="fas fa-tasks"></i>
+                <span>任务</span>
+                <span class="count">{{ results.tasks|length }}</span>
+            </div>
+            <div class="result-list">
+                {% for item in results.tasks %}
+                <a href="{{ item.url }}" class="result-item task">
+                    <div class="result-icon">
+                        <i class="fas fa-tasks"></i>
+                    </div>
+                    <div class="result-content">
+                        <div class="result-title">{{ item.description[:60] }}{% if item.description|length > 60 %}...{% endif %}</div>
+                        <div class="result-meta">
+                            <span class="meta-item">发起人: {{ item.initiator_name or '-' }}</span>
+                            <span class="meta-item">部门: {{ item.dept_name or '-' }}</span>
+                            <span class="meta-item status">状态: {{ get_status_text(item.status) }}</span>
+                        </div>
+                    </div>
+                    <div class="result-arrow">
+                        <i class="fas fa-chevron-right"></i>
+                    </div>
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        {% if results.bugs %}
+        <div class="result-section">
+            <div class="section-header">
+                <i class="fas fa-bug"></i>
+                <span>Bug</span>
+                <span class="count">{{ results.bugs|length }}</span>
+            </div>
+            <div class="result-list">
+                {% for item in results.bugs %}
+                <a href="{{ item.url }}" class="result-item bug">
+                    <div class="result-icon">
+                        <i class="fas fa-bug"></i>
+                    </div>
+                    <div class="result-content">
+                        <div class="result-title">{{ item.title[:60] }}{% if item.title|length > 60 %}...{% endif %}</div>
+                        <div class="result-meta">
+                            <span class="meta-item">报告人: {{ item.reporter_name or '-' }}</span>
+                            {% if item.task_desc %}
+                            <span class="meta-item">关联任务: {{ item.task_desc[:20] }}{% if item.task_desc|length > 20 %}...{% endif %}</span>
+                            {% endif %}
+                            <span class="meta-item severity">严重程度: {% if item.severity == 0 %}致命{% elif item.severity == 1 %}高{% elif item.severity == 2 %}中{% else %}低{% endif %}</span>
+                        </div>
+                    </div>
+                    <div class="result-arrow">
+                        <i class="fas fa-chevron-right"></i>
+                    </div>
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        {% if results.improvements %}
+        <div class="result-section">
+            <div class="section-header">
+                <i class="fas fa-lightbulb"></i>
+                <span>改进建议</span>
+                <span class="count">{{ results.improvements|length }}</span>
+            </div>
+            <div class="result-list">
+                {% for item in results.improvements %}
+                <a href="{{ item.url }}" class="result-item improvement">
+                    <div class="result-icon">
+                        <i class="fas fa-lightbulb"></i>
+                    </div>
+                    <div class="result-content">
+                        <div class="result-title">{{ item.title[:60] }}{% if item.title|length > 60 %}...{% endif %}</div>
+                        <div class="result-meta">
+                            <span class="meta-item">提出人: {{ item.proposer_name or '-' }}</span>
+                            {% if item.task_desc %}
+                            <span class="meta-item">关联任务: {{ item.task_desc[:20] }}{% if item.task_desc|length > 20 %}...{% endif %}</span>
+                            {% endif %}
+                            <span class="meta-item status">状态: {% if item.status == 0 %}待评估{% elif item.status == 1 %}已采纳{% elif item.status == 2 %}已实现{% else %}已关闭{% endif %}</span>
+                        </div>
+                    </div>
+                    <div class="result-arrow">
+                        <i class="fas fa-chevron-right"></i>
+                    </div>
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+        {% else %}
+        <div class="no-results">
+            <div class="no-results-icon">
+                <i class="fas fa-search"></i>
+            </div>
+            <h3>未找到相关结果</h3>
+            <p>尝试使用其他关键词搜索</p>
+        </div>
+        {% endif %}
+    </div>
+    {% else %}
+    <div class="empty-search">
+        <div class="empty-icon">
+            <i class="fas fa-search"></i>
+        </div>
+        <h3>搜索任务、Bug和改进建议</h3>
+        <p>输入关键词快速定位您需要的内容</p>
+    </div>
+    {% endif %}
+</div>
+
+<style>
+.search-container {
+    padding: 24px 32px;
+    max-width: 900px;
+    margin: 0 auto;
+}
+
+.search-header {
+    margin-bottom: 24px;
+}
+
+.search-box-wrapper {
+    max-width: 600px;
+    margin: 0 auto;
+}
+
+.search-box {
+    display: flex;
+    align-items: center;
+    background: white;
+    border: 2px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 4px;
+    transition: all 0.2s;
+}
+
+.search-box:focus-within {
+    border-color: #667eea;
+    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+}
+
+.search-box i {
+    color: #9ca3af;
+    margin: 0 12px;
+}
+
+.search-box input {
+    flex: 1;
+    border: none;
+    outline: none;
+    padding: 12px 0;
+    font-size: 1rem;
+    background: transparent;
+}
+
+.search-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    background: #667eea;
+    border: none;
+    border-radius: 8px;
+    color: white;
+    cursor: pointer;
+    margin-right: 4px;
+    transition: background 0.2s;
+}
+
+.search-btn:hover {
+    background: #5a6fd6;
+}
+
+.search-stats {
+    text-align: center;
+    margin-top: 12px;
+    color: #6c757d;
+    font-size: 0.9rem;
+}
+
+.search-stats strong {
+    color: #667eea;
+}
+
+.search-results {
+    margin-top: 16px;
+}
+
+.result-section {
+    background: white;
+    border-radius: 16px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    margin-bottom: 16px;
+    overflow: hidden;
+}
+
+.section-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 16px 20px;
+    background: #f8fafc;
+    border-bottom: 1px solid #f0f2f5;
+}
+
+.section-header i {
+    font-size: 1.1rem;
+}
+
+.section-header span:first-of-type {
+    font-weight: 600;
+    color: #1a1f36;
+}
+
+.section-header .count {
+    margin-left: auto;
+    padding: 4px 12px;
+    background: #e2e8f0;
+    border-radius: 12px;
+    font-size: 0.8rem;
+    color: #64748b;
+}
+
+.result-list {
+    padding: 8px 0;
+}
+
+.result-item {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 12px 20px;
+    text-decoration: none;
+    transition: background 0.2s;
+    border-bottom: 1px solid #f8fafc;
+}
+
+.result-item:last-child {
+    border-bottom: none;
+}
+
+.result-item:hover {
+    background: #f8fafc;
+}
+
+.result-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    font-size: 1.1rem;
+    flex-shrink: 0;
+}
+
+.result-item.task .result-icon {
+    background: #dbeafe;
+    color: #3b82f6;
+}
+
+.result-item.bug .result-icon {
+    background: #fee2e2;
+    color: #ef4444;
+}
+
+.result-item.improvement .result-icon {
+    background: #fef3c7;
+    color: #f59e0b;
+}
+
+.result-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.result-title {
+    font-weight: 500;
+    color: #1a1f36;
+    margin-bottom: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.result-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 0.85rem;
+    color: #6c757d;
+}
+
+.meta-item {
+    display: flex;
+    align-items: center;
+}
+
+.meta-item.status {
+    color: #3b82f6;
+}
+
+.meta-item.severity {
+    color: #ef4444;
+}
+
+.result-arrow {
+    color: #9ca3af;
+    flex-shrink: 0;
+}
+
+.no-results,
+.empty-search {
+    text-align: center;
+    padding: 60px 20px;
+    background: white;
+    border-radius: 16px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.no-results-icon,
+.empty-icon {
+    width: 80px;
+    height: 80px;
+    margin: 0 auto 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f1f5f9;
+    border-radius: 50%;
+    font-size: 2.5rem;
+    color: #9ca3af;
+}
+
+.no-results h3,
+.empty-search h3 {
+    margin: 0 0 8px 0;
+    font-size: 1.2rem;
+    color: #374151;
+}
+
+.no-results p,
+.empty-search p {
+    margin: 0;
+    color: #6b7280;
+    font-size: 0.9rem;
+}
+
+@media (max-width: 768px) {
+    .search-container {
+        padding: 16px;
+    }
+
+    .result-meta {
+        flex-direction: column;
+        gap: 4px;
+    }
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const searchInput = document.getElementById('searchInput');
+    const searchBtn = document.getElementById('searchBtn');
+    
+    searchInput.addEventListener('keyup', function(e) {
+        if (e.key === 'Enter') {
+            performSearch();
+        }
+    });
+    
+    searchBtn.addEventListener('click', performSearch);
+});
+
+function performSearch() {
+    const keyword = document.getElementById('searchInput').value.trim();
+    if (keyword) {
+        window.location.href = `/search?q=${encodeURIComponent(keyword)}`;
+    }
+}
+</script>
+{% endblock %}

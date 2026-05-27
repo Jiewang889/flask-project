@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ page_title|default('回收价格记录') }}</title>
+    <link href="https://cdn.staticfile.org/twitter-bootstrap/5.1.3/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.staticfile.org/bootstrap-icons/1.7.2/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/recycling_price_record.css') }}" rel="stylesheet">
+</head>
+<body>
+    <div class="container-fluid py-3">
+        <!-- 页面标题 -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <h1 class="page-title">{{ page_title|default('回收价格记录') }}</h1>
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/">首页</a></li>
+                        <li class="breadcrumb-item active">{{ page_title|default('回收价格记录') }}</li>
+                    </ol>
+                </nav>
+            </div>
+        </div>
+
+        <!-- 统计卡片 -->
+        <div class="row mb-4">
+            <div class="col-xl-3 col-md-6 mb-3">
+                <div class="card stat-card h-100">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h5 class="card-title">总记录数</h5>
+                                <h2 class="stat-number text-primary" id="total-count">0</h2>
+                            </div>
+                            <div class="stat-icon">
+                                <i class="bi bi-archive"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-3 col-md-6 mb-3">
+                <div class="card stat-card h-100">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h5 class="card-title">今日新增</h5>
+                                <h2 class="stat-number text-success" id="today-count">0</h2>
+                            </div>
+                            <div class="stat-icon">
+                                <i class="bi bi-calendar-day"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-3 col-md-6 mb-3">
+                <div class="card stat-card h-100">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h5 class="card-title">获取数据成功</h5>
+                                <h2 class="stat-number text-info" id="get-success-count">0</h2>
+                            </div>
+                            <div class="stat-icon">
+                                <i class="bi bi-check-circle"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-3 col-md-6 mb-3">
+                <div class="card stat-card h-100">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h5 class="card-title">更新数据成功</h5>
+                                <h2 class="stat-number text-warning" id="update-success-count">0</h2>
+                            </div>
+                            <div class="stat-icon">
+                                <i class="bi bi-arrow-repeat"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 筛选条件 -->
+        <div class="card mb-4">
+            <div class="card-header bg-light">
+                <h5 class="card-title mb-0">筛选条件</h5>
+            </div>
+            <div class="card-body">
+                <form id="filter-form">
+                    <div class="row g-3">
+                        <div class="col-md-3">
+                            <label for="start-date" class="form-label">开始日期</label>
+                            <input type="date" class="form-control" id="start-date">
+                        </div>
+                        <div class="col-md-3">
+                            <label for="start-time" class="form-label">开始时间</label>
+                            <input type="time" class="form-control" id="start-time" value="00:00">
+                        </div>
+                        <div class="col-md-3">
+                            <label for="end-date" class="form-label">结束日期</label>
+                            <input type="date" class="form-control" id="end-date">
+                        </div>
+                        <div class="col-md-3">
+                            <label for="end-time" class="form-label">结束时间</label>
+                            <input type="time" class="form-control" id="end-time" value="23:59">
+                        </div>
+                        <div class="col-md-3">
+                            <label for="get-data-status" class="form-label">获取数据状态</label>
+                            <select class="form-select" id="get-data-status">
+                                <option value="">全部</option>
+                                <option value="1">成功</option>
+                                <option value="0">失败</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="update-data-status" class="form-label">更新数据状态</label>
+                            <select class="form-select" id="update-data-status">
+                                <option value="">全部</option>
+                                <option value="1">成功</option>
+                                <option value="0">失败</option>
+                                <option value="2">不做修改</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row mt-3">
+                        <div class="col-12">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-search me-1"></i> 查询
+                            </button>
+                            <button type="button" class="btn btn-secondary" id="reset-btn">
+                                <i class="bi bi-arrow-clockwise me-1"></i> 重置
+                            </button>
+                            <button type="button" class="btn btn-success" id="export-btn">
+                                <i class="bi bi-download me-1"></i> 导出Excel
+                            </button>
+                            <span class="ms-2 text-muted small" id="filter-info"></span>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- 数据表格 -->
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center bg-light">
+                <h5 class="card-title mb-0">数据列表</h5>
+                <div class="d-flex align-items-center">
+                    <span class="text-muted small me-2" id="pagination-info">第 0 页，共 0 条</span>
+                    <div class="spinner-border spinner-border-sm" role="status" id="loading-spinner" style="display: none;">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover table-striped" id="data-table">
+                        <thead class="table-light">
+                            <tr>
+                                <th width="80">ID</th>
+                                <th width="100">获取数据状态</th>
+                                <th width="200">获取数据时间</th>
+                                <th width="100">更新数据状态</th>
+                                <th width="200">更新数据时间</th>
+                                <th width="250">回收比例数据</th>
+                                <th>更新数据</th>
+                                <th>失败原因</th>
+                                <th width="100">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="data-body">
+                            <tr>
+                                <td colspan="8" class="text-center py-5">
+                                    <div class="spinner-border text-primary" role="status">
+                                        <span class="visually-hidden">加载中...</span>
+                                    </div>
+                                    <p class="mt-2 text-muted">正在加载数据...</p>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- 分页 -->
+                <nav aria-label="Page navigation" class="mt-4">
+                    <ul class="pagination justify-content-center" id="pagination">
+                        <!-- 分页将通过JavaScript动态生成 -->
+                    </ul>
+                </nav>
+            </div>
+        </div>
+    </div>
+
+    <!-- 详情模态框 -->
+    <div class="modal fade" id="detailModal" tabindex="-1" aria-labelledby="detailModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="detailModalLabel">数据详情</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">详细信息</label>
+                        <pre id="detail-content" class="border rounded p-3 bg-light" style="max-height: 400px; overflow-y: auto;"></pre>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 脚本 -->
+    <script src="https://lf9-cdn-tos.bytecdntp.com/cdn/expire-1-M/bootstrap/5.1.3/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="{{ url_for('static', filename='js/recycling_price_record.js') }}"></script>
+</body>
+</html>

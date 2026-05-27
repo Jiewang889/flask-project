@@ -1,0 +1,335 @@
+/* operation_retention.css */
+.operation-section {
+    background: #f8f9fa;
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 30px;
+}
+
+.form-group {
+    margin-bottom: 20px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 600;
+    color: #2c3e50;
+}
+
+.chart-options {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+}
+
+.chart-options label {
+    display: flex;
+    align-items: center;
+    padding: 8px;
+    background: white;
+    border-radius: 5px;
+    border: 1px solid #e9ecef;
+    cursor: pointer;
+    transition: all 0.3s;
+}
+
+.chart-options label:hover {
+    border-color: #3498db;
+    background: #e3f2fd;
+}
+
+.chart-options input {
+    margin-right: 8px;
+}
+
+#file-list {
+    margin-top: 10px;
+    padding: 10px;
+    background: white;
+    border-radius: 5px;
+    border: 1px solid #e9ecef;
+}
+
+#file-list ul {
+    list-style: none;
+    padding-left: 0;
+    margin-top: 10px;
+}
+
+#file-list li {
+    padding: 5px 0;
+    border-bottom: 1px solid #f1f2f6;
+}
+
+#file-list li:last-child {
+    border-bottom: none;
+}
+
+#analyze-btn {
+    margin-top: 20px;
+    padding: 10px 25px;
+}
+
+#export-btn {
+    margin-top: 20px;
+    padding: 10px 25px;
+}
+
+#refresh-btn {
+    margin-top: 20px;
+    padding: 10px 25px;
+}
+
+/* 图表容器样式优化 - 增大尺寸 */
+.charts-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(800px, 1fr));
+    gap: 30px;
+    margin-top: 20px;
+}
+
+.chart-wrapper {
+    background: white;
+    border-radius: 10px;
+    padding: 25px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    margin-bottom: 0;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    /* 增加内边距和阴影，使图表更突出 */
+}
+
+.chart-title {
+    text-align: center;
+    margin-bottom: 20px;
+    color: #2c3e50;
+    font-size: 22px;
+    font-weight: 700;
+    height: auto;
+    min-height: 40px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid #f0f0f0;
+}
+
+/* 图表响应式设计 - 增大高度 */
+.chart-item {
+    width: 100%;
+    height: 550px; /* 增加高度 */
+    min-height: 550px;
+    overflow: hidden;
+}
+
+/* 在小屏幕上保持大尺寸但适当调整 */
+@media (max-width: 1200px) {
+    .charts-container {
+        grid-template-columns: 1fr;
+        gap: 25px;
+    }
+}
+
+@media (max-width: 900px) {
+    .charts-container {
+        grid-template-columns: 1fr;
+    }
+
+    .chart-item {
+        height: 500px;
+        min-height: 500px;
+    }
+}
+
+@media (max-width: 768px) {
+    .charts-container {
+        grid-template-columns: 1fr;
+        gap: 20px;
+    }
+
+    .chart-item {
+        height: 450px;
+        min-height: 450px;
+    }
+
+    .chart-wrapper {
+        padding: 20px;
+    }
+
+    .chart-title {
+        font-size: 20px;
+        margin-bottom: 15px;
+    }
+}
+
+/* 确保页面其他元素不会挤压图表空间 */
+.function-container {
+    min-height: 100vh;
+}
+
+.operation-section {
+    margin-bottom: 40px;
+}
+
+.data-summary {
+    margin-bottom: 40px;
+}
+
+.stats-overview {
+    margin-bottom: 40px;
+}
+/* 按钮组样式 */
+.button-group {
+    display: flex;
+    gap: 15px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+}
+
+.button-group .btn {
+    flex: 1;
+    min-width: 120px;
+    padding: 12px 20px;
+    font-size: 16px;
+    font-weight: 600;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+.button-group .btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none !important;
+}
+
+.button-group .btn:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+}
+
+/* 按钮颜色 */
+.btn-primary {
+    background: linear-gradient(135deg, #3498db, #2980b9);
+    color: white;
+}
+
+.btn-success {
+    background: linear-gradient(135deg, #27ae60, #229954);
+    color: white;
+}
+
+.btn-warning {
+    background: linear-gradient(135deg, #f39c12, #e67e22);
+    color: white;
+}
+
+/* 导出选项样式 */
+.export-options {
+    display: none;
+    margin-top: 15px;
+    padding: 15px;
+    background: #f8f9fa;
+    border-radius: 8px;
+    border: 1px solid #e9ecef;
+}
+
+.export-options.active {
+    display: block;
+}
+
+.export-options label {
+    display: flex;
+    align-items: center;
+    margin-bottom: 10px;
+    cursor: pointer;
+}
+
+.export-options input {
+    margin-right: 8px;
+}
+
+/* 加载状态样式 */
+.export-loading {
+    display: none;
+    text-align: center;
+    padding: 10px;
+    color: #3498db;
+}
+
+.export-loading.active {
+    display: block;
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+    .button-group {
+        flex-direction: column;
+    }
+
+    .button-group .btn {
+        min-width: 100%;
+    }
+}
+
+/* 添加到 operation_retention.css */
+.export-dialog-content {
+    max-width: 600px !important;
+}
+
+.export-description {
+    color: #666;
+    margin-bottom: 15px;
+}
+
+.export-options label {
+    display: flex !important;
+    flex-direction: column;
+    padding: 12px;
+    margin-bottom: 8px;
+    border: 1px solid #e0e0e0;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.3s;
+}
+
+.export-options label:hover {
+    border-color: #3498db;
+    background: #f8f9fa;
+}
+
+.option-title {
+    font-weight: 600;
+    color: #2c3e50;
+}
+
+.option-description {
+    font-size: 12px;
+    color: #7f8c8d;
+    margin-top: 4px;
+}
+
+.export-preview {
+    margin: 15px 0;
+    padding: 15px;
+    background: #f8f9fa;
+    border-radius: 6px;
+}
+
+.export-preview h4 {
+    margin: 0 0 10px 0;
+    color: #2c3e50;
+}
+
+#export-preview-list {
+    margin: 0;
+    padding-left: 20px;
+}
+
+#export-preview-list li {
+    margin-bottom: 5px;
+    color: #555;
+}

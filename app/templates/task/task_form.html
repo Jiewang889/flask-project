@@ -1,0 +1,1225 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="form-container">
+    <div class="form-header">
+        <a href="/tasks" class="back-btn">
+            <i class="fas fa-arrow-left"></i>
+        </a>
+        <div class="header-text">
+            <h1>{{ '编辑任务' if task and task.id else '新建任务' }}</h1>
+            <p>{{ '修改任务信息' if task and task.id else '创建新的任务工单' }}</p>
+        </div>
+    </div>
+
+    <form id="taskForm" class="task-form">
+        <input type="hidden" id="taskId" value="{{ task.id or '' }}">
+
+        <div class="form-card">
+            <div class="card-section">
+                <div class="section-title">
+                    <i class="fas fa-user"></i>
+                    <span>基本信息</span>
+                </div>
+                <div class="section-content">
+                    <div class="form-grid">
+                        <div class="form-item">
+                            <label for="initiator">发起人</label>
+                            <input type="text" id="initiator" value="{{ user.real_name or user.username if user else '' }}" disabled>
+                        </div>
+                        <div class="form-item">
+                            <label for="dept_id">发起部门 <span class="required">*</span></label>
+                            <select id="dept_id" required>
+                                <option value="">请选择部门</option>
+                                {% for dept in departments %}
+                                <option value="{{ dept.id }}" {% if task and task.dept_id == dept.id %}selected{% endif %}>{{ dept.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="form-item">
+                            <label for="priority">优先级 <span class="required">*</span></label>
+                            <select id="priority" required>
+                                <option value="0" {% if task and task.priority == 0 %}selected{% endif %}>紧急</option>
+                                <option value="1" {% if task and task.priority == 1 %}selected{% endif %}>高</option>
+                                <option value="2" {% if not task or task.priority == 2 %}selected{% endif %}>中</option>
+                                <option value="3" {% if task and task.priority == 3 %}selected{% endif %}>低</option>
+                            </select>
+                        </div>
+                        <div class="form-item">
+                            <label for="assignee_id">承接人</label>
+                            <select id="assignee_id">
+                                <option value="">暂不指定</option>
+                                {% for u in users %}
+                                <option value="{{ u.id }}" {% if task and task.assignee_id == u.id %}selected{% endif %}>
+                                    {{ u.real_name or u.username }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="form-item">
+                            <label for="estimated_time">预计完成时间</label>
+                            <input type="datetime-local" id="estimated_time" value="{{ task.estimated_time or '' }}">
+                        </div>
+                        <div class="form-item">
+                            <label for="actual_delivery_time">实际交付时间</label>
+                            <input type="datetime-local" id="actual_delivery_time" value="{{ task.actual_delivery_time or '' }}">
+                        </div>
+                        <div class="form-item">
+                            <label for="budget_performance">预算绩效</label>
+                            <input type="text" id="budget_performance" value="{{ task.budget_performance or '' }}" placeholder="请输入预算绩效">
+                        </div>
+                        <div class="form-item">
+                            <label for="actual_performance">实际绩效</label>
+                            <input type="text" id="actual_performance" value="{{ task.actual_performance or '' }}" placeholder="请输入实际绩效">
+                        </div>
+                        <div class="form-item">
+                            <label for="maintenance_performance">维护绩效</label>
+                            <input type="text" id="maintenance_performance" value="{{ task.maintenance_performance or '' }}" placeholder="请输入维护绩效">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-section">
+                <div class="section-title">
+                    <i class="fas fa-file-alt"></i>
+                    <span>任务详情</span>
+                </div>
+                <div class="section-content">
+                    <div class="form-item full-width">
+                        <label for="description">任务描述 <span class="required">*</span></label>
+                        <textarea id="description" rows="4" required placeholder="请详细描述任务内容...">{{ task.description or '' }}</textarea>
+                    </div>
+
+                    <div class="form-item full-width">
+                        <label>需求附件</label>
+                        <div class="upload-zone" id="uploadZone">
+                            <input type="file" id="fileInput" multiple accept=".png,.jpg,.jpeg,.gif,.webp,.pdf,.doc,.docx,.txt,.xlsx,.xls,.zip,.rar,.7z">
+                            <div class="upload-content">
+                                <i class="fas fa-cloud-upload-alt"></i>
+                                <p>拖拽文件到此处或<span>点击上传</span></p>
+                                <span class="upload-hint">支持图片、文档、压缩包等格式</span>
+                            </div>
+                        </div>
+                        <div class="file-list" id="fileList"></div>
+                    </div>
+
+                    <div class="form-item full-width">
+                        <label for="requirement_confirm">需求确认流程</label>
+                        <textarea id="requirement_confirm" rows="3" placeholder="请输入需求拆解后的文字描述...">{{ task.requirement_confirm or '' }}</textarea>
+                    </div>
+
+                    <div class="form-item full-width" id="deliverySection" {% if not task or task.status != 4 %}style="display: none;"{% endif %}>
+                        <label>交付文件</label>
+                        <div class="upload-zone" id="deliveryUploadZone">
+                            <input type="file" id="deliveryFileInput" name="delivery_attachment" multiple accept=".png,.jpg,.jpeg,.gif,.webp,.pdf,.doc,.docx,.txt,.xlsx,.xls,.zip,.rar,.7z">
+                            <div class="upload-content">
+                                <i class="fas fa-cloud-upload-alt"></i>
+                                <p>拖拽交付文件到此处或<span>点击上传</span></p>
+                                <span class="upload-hint">支持图片、文档、压缩包等格式</span>
+                            </div>
+                        </div>
+                        <div class="file-list" id="deliveryFileList">
+                            {% if task and task.delivery_attachment %}
+                                {% for file_path in task.delivery_attachment.split(',') if file_path.strip() %}
+                                    <div class="file-item">
+                                        <span class="file-name">{{ file_path.split('/')[-1] }}</span>
+                                        <a href="{{ file_path }}" target="_blank" class="file-download">
+                                            <i class="fas fa-download"></i>
+                                        </a>
+                                    </div>
+                                {% endfor %}
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="form-item full-width">
+                        <label for="progress_report">进度汇报</label>
+                        <textarea id="progress_report" rows="3" placeholder="请输入任务进度汇报...">{{ task.progress_report or '' }}</textarea>
+                    </div>
+                </div>
+            </div>
+
+            
+            <div class="card-section">
+                <div class="section-title">
+                    <i class="fas fa-info-circle"></i>
+                    <span>任务状态</span>
+                </div>
+                <div class="section-content">
+                    <div class="form-grid">
+                        <div class="form-item">
+                            <label for="status">任务状态</label>
+                            <select id="status">
+                                <option value="0" {% if task.status == 0 %}selected{% endif %}>待承接</option>
+                                <option value="1" {% if task.status == 1 %}selected{% endif %}>已承接</option>
+                                <option value="2" {% if task.status == 2 %}selected{% endif %}>进行中</option>
+                                <option value="3" {% if task.status == 3 %}selected{% endif %}>优化中</option>
+                                <option value="4" {% if task.status == 4 %}selected{% endif %}>已完成</option>
+                                <option value="5" {% if task.status == 5 %}selected{% endif %}>已取消</option>
+                                <option value="6" {% if task.status == 6 %}selected{% endif %}>不承接</option>
+                            </select>
+                        </div>
+                        <div class="form-item">
+                            <label for="accept_time">承接时间</label>
+                            <input type="text" id="accept_time" value="{{ task.accept_time or '-' }}" disabled>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {% if task and task.id %}
+        <div class="quick-actions">
+            <span class="quick-actions-title">关联操作</span>
+            <a href="/improvements/new?task_id={{ task.id }}" class="quick-action-btn improvement">
+                <i class="fas fa-lightbulb"></i>
+                添加优化建议
+            </a>
+        </div>
+        {% endif %}
+
+        <div class="form-actions">
+            <a href="/tasks" class="btn-cancel">取消</a>
+            <button type="submit" class="btn-submit">
+                <i class="fas fa-check"></i>
+                {{ '保存修改' if task and task.id else '创建任务' }}
+            </button>
+        </div>
+
+        {% if task and task.id %}
+        <div class="history-section">
+            <div class="history-header">
+                <h3><i class="fas fa-history"></i> 操作历史</h3>
+            </div>
+            <div class="history-list" id="historyList">
+                <div class="loading-history">加载中...</div>
+            </div>
+        </div>
+        {% endif %}
+    </form>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<style>
+.form-container {
+    padding: 24px 32px;
+    max-width: 900px;
+    margin: 0 auto;
+}
+
+.form-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.back-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    background: #f5f5f5;
+    border-radius: 10px;
+    color: #666;
+    text-decoration: none;
+    transition: all 0.2s;
+}
+
+.back-btn:hover {
+    background: #e0e0e0;
+    color: #333;
+}
+
+.header-text h1 {
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: #1a1f36;
+    margin: 0 0 4px 0;
+}
+
+.header-text p {
+    color: #888;
+    font-size: 0.9rem;
+    margin: 0;
+}
+
+.task-form {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.form-card {
+    background: white;
+    border-radius: 16px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    overflow: hidden;
+}
+
+.card-section {
+    padding: 20px 24px;
+    border-bottom: 1px solid #f0f2f5;
+}
+
+.card-section:last-child {
+    border-bottom: none;
+}
+
+.section-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 1rem;
+    font-weight: 600;
+    color: #1a1f36;
+    margin-bottom: 16px;
+}
+
+.section-title i {
+    color: #667eea;
+    font-size: 1.1rem;
+}
+
+.section-content {
+    padding-left: 26px;
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+}
+
+.form-item {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.form-item.full-width {
+    grid-column: 1 / -1;
+}
+
+.form-item label {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: #555;
+}
+
+.required {
+    color: #ef4444;
+}
+
+.form-item input,
+.form-item select,
+.form-item textarea {
+    padding: 10px 14px;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    color: #1a1f36;
+    background: #fafbfc;
+    transition: all 0.2s;
+}
+
+.form-item input:focus,
+.form-item select:focus,
+.form-item textarea:focus {
+    outline: none;
+    border-color: #667eea;
+    background: white;
+    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+}
+
+.form-item input:disabled {
+    background: #f5f5f5;
+    color: #888;
+    cursor: not-allowed;
+}
+
+.form-item textarea {
+    resize: vertical;
+    min-height: 100px;
+    line-height: 1.5;
+}
+
+.upload-zone {
+    border: 2px dashed #e2e8f0;
+    border-radius: 12px;
+    padding: 30px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: #fafbfc;
+}
+
+.upload-zone:hover {
+    border-color: #667eea;
+    background: #f8f9ff;
+}
+
+.upload-zone.dragover {
+    border-color: #667eea;
+    background: #f0f0ff;
+}
+
+.upload-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+}
+
+.upload-content i {
+    font-size: 2.5rem;
+    color: #667eea;
+}
+
+.upload-content p {
+    margin: 0;
+    font-size: 0.95rem;
+    color: #555;
+}
+
+.upload-content p span {
+    color: #667eea;
+    font-weight: 500;
+}
+
+.upload-hint {
+    font-size: 0.8rem;
+    color: #999;
+}
+
+.file-list {
+    margin-top: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.file-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    background: #f8f9fa;
+    border-radius: 8px;
+    border: 1px solid #f0f0f0;
+}
+
+.file-item i {
+    color: #667eea;
+    font-size: 1.2rem;
+}
+
+.file-item .file-name {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.9rem;
+    color: #333;
+}
+
+.file-item .file-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.file-item .file-btn {
+    padding: 6px 10px;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    color: #888;
+    border-radius: 4px;
+    transition: all 0.2s;
+    font-size: 0.85rem;
+}
+
+.file-item .file-btn:hover {
+    background: #eee;
+    color: #333;
+}
+
+.file-item .file-btn.delete:hover {
+    background: #fee;
+    color: #dc2626;
+}
+
+.form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+}
+
+.quick-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 20px;
+    background: #f8f9fa;
+    border-radius: 8px;
+    margin-bottom: 20px;
+}
+
+.quick-actions-title {
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: #666;
+    margin-right: 8px;
+}
+
+.quick-action-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    text-decoration: none;
+    transition: all 0.2s;
+}
+
+.quick-action-btn.bug {
+    background: #fee2e2;
+    color: #dc2626;
+    border: 1px solid #fecaca;
+}
+
+.quick-action-btn.bug:hover {
+    background: #dc2626;
+    color: white;
+}
+
+.quick-action-btn.improvement {
+    background: #fef3c7;
+    color: #d97706;
+    border: 1px solid #fde68a;
+}
+
+.quick-action-btn.improvement:hover {
+    background: #d97706;
+    color: white;
+}
+
+.btn-cancel {
+    padding: 12px 24px;
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    color: #666;
+    text-decoration: none;
+    transition: all 0.2s;
+}
+
+.btn-cancel:hover {
+    background: #f5f5f5;
+    color: #333;
+}
+
+.btn-submit {
+    padding: 12px 28px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border: none;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: white;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.btn-submit:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+}
+
+.toast {
+    position: fixed;
+    top: 24px;
+    right: 24px;
+    padding: 14px 20px;
+    border-radius: 10px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    z-index: 9999;
+    opacity: 0;
+    transform: translateX(100%);
+    transition: all 0.3s ease;
+}
+
+.toast.show {
+    opacity: 1;
+    transform: translateX(0);
+}
+
+.toast.success {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    color: white;
+}
+
+.toast.error {
+    background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+    color: white;
+}
+
+.comments-section {
+    background: white;
+    border-radius: 16px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    padding: 20px;
+    margin-top: 16px;
+}
+
+.comments-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #f0f2f5;
+}
+
+.comments-header h3 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    color: #1a1f36;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.comments-header h3 i {
+    color: #667eea;
+}
+
+.comment-count {
+    font-size: 0.85rem;
+    color: #6c757d;
+}
+
+.comments-list {
+    max-height: 400px;
+    overflow-y: auto;
+    margin-bottom: 16px;
+}
+
+.loading-comments {
+    text-align: center;
+    color: #9ca3af;
+    padding: 20px;
+}
+
+.no-comments {
+    text-align: center;
+    color: #9ca3af;
+    padding: 20px;
+}
+
+.comment-item {
+    display: flex;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px dashed #f0f2f5;
+}
+
+.comment-item:last-child {
+    border-bottom: none;
+}
+
+.comment-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-weight: 600;
+    flex-shrink: 0;
+}
+
+.comment-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.comment-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
+}
+
+.comment-author {
+    font-weight: 500;
+    color: #1a1f36;
+    font-size: 0.9rem;
+}
+
+.comment-time {
+    font-size: 0.75rem;
+    color: #9ca3af;
+}
+
+.comment-text {
+    font-size: 0.9rem;
+    color: #4b5563;
+    line-height: 1.5;
+    word-break: break-word;
+}
+
+.comment-reply {
+    margin-top: 8px;
+    padding-left: 16px;
+    border-left: 2px solid #e2e8f0;
+    font-size: 0.85rem;
+    color: #6b7280;
+}
+
+/* 历史记录样式 */
+.history-section {
+    background: white;
+    border-radius: 16px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    padding: 20px;
+    margin-top: 20px;
+}
+
+.history-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+.history-header h3 {
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #1a1f36;
+}
+
+.history-header h3 i {
+    color: #667eea;
+}
+
+.history-list {
+    max-height: 400px;
+    overflow-y: auto;
+}
+
+.loading-history,
+.no-history {
+    text-align: center;
+    color: #9ca3af;
+    padding: 20px;
+}
+
+.history-item {
+    padding: 16px;
+    background: #f8fafc;
+    border-radius: 8px;
+    margin-bottom: 12px;
+    border: 1px solid #e2e8f0;
+}
+
+.history-item:last-child {
+    margin-bottom: 0;
+}
+
+.history-header-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.history-action {
+    font-weight: 600;
+    color: #1e293b;
+    padding: 4px 12px;
+    background: #e0e7ff;
+    border-radius: 20px;
+    font-size: 0.85rem;
+}
+
+.history-time {
+    font-size: 0.8rem;
+    color: #9ca3af;
+}
+
+.history-info {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    font-size: 0.9rem;
+}
+
+.history-operator,
+.history-status {
+    color: #64748b;
+}
+
+.history-comment {
+    width: 100%;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid #e2e8f0;
+}
+
+.history-comment label {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: #64748b;
+    margin-bottom: 4px;
+}
+
+.history-comment p {
+    margin: 0;
+    color: #1e293b;
+    padding: 8px;
+    background: #fff;
+    border-radius: 6px;
+    border: 1px solid #e2e8f0;
+}
+
+.history-field-change {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+    padding: 10px 12px;
+    background: #fff;
+    border-radius: 6px;
+    border: 1px solid #e2e8f0;
+    flex-wrap: wrap;
+}
+
+.history-field-change .field-name {
+    font-weight: 500;
+    color: #667eea;
+    font-size: 0.85rem;
+}
+
+.history-field-change .field-arrow {
+    color: #9ca3af;
+    font-size: 0.8rem;
+}
+
+.history-field-change .field-old {
+    color: #dc2626;
+    font-size: 0.85rem;
+    text-decoration: line-through;
+}
+
+.history-field-change .field-to {
+    color: #9ca3af;
+    font-size: 0.8rem;
+    margin: 0 4px;
+}
+
+.history-field-change .field-new {
+    color: #10b981;
+    font-size: 0.85rem;
+    font-weight: 500;
+}
+
+@media (max-width: 768px) {
+    .form-container {
+        padding: 16px;
+    }
+
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .form-actions {
+        flex-direction: column;
+    }
+
+    .btn-cancel,
+    .btn-submit {
+        width: 100%;
+        justify-content: center;
+    }
+}
+</style>
+
+<script>
+let uploadedFiles = [];
+
+document.addEventListener('DOMContentLoaded', async function() {
+    const uploadZone = document.getElementById('uploadZone');
+    const fileInput = document.getElementById('fileInput');
+    const taskId = document.getElementById('taskId').value;
+    const statusSelect = document.getElementById('status');
+    const deliverySection = document.getElementById('deliverySection');
+
+    // 状态变化时显示/隐藏交付文件区域
+    statusSelect?.addEventListener('change', function(e) {
+        if (deliverySection) {
+            if (e.target.value == 4) {
+                deliverySection.style.display = 'block';
+            } else {
+                deliverySection.style.display = 'none';
+            }
+        }
+    });
+
+    uploadZone.addEventListener('click', function() {
+        fileInput.click();
+    });
+
+    uploadZone.addEventListener('dragover', function(e) {
+        e.preventDefault();
+        uploadZone.classList.add('dragover');
+    });
+
+    uploadZone.addEventListener('dragleave', function(e) {
+        e.preventDefault();
+        uploadZone.classList.remove('dragover');
+    });
+
+    uploadZone.addEventListener('drop', function(e) {
+        e.preventDefault();
+        uploadZone.classList.remove('dragover');
+        const files = e.dataTransfer.files;
+        if (files.length > 0) {
+            handleFileUpload(files[0]);
+        }
+    });
+
+    fileInput.addEventListener('change', function() {
+        if (this.files.length > 0) {
+            handleFileUpload(this.files[0]);
+        }
+    });
+
+    if (taskId) {
+        await loadAttachments(taskId);
+        await loadHistory(taskId);
+    }
+});
+
+async function loadAttachments(taskId) {
+    try {
+        const response = await fetch(`/tasks/${taskId}/attachments`);
+        const result = await response.json();
+
+        if (result.code === 0 && result.data.length > 0) {
+            uploadedFiles = result.data;
+            renderFileList();
+        }
+    } catch (error) {
+        console.error('加载附件失败:', error);
+    }
+}
+
+async function handleFileUpload(file) {
+    const taskId = document.getElementById('taskId').value;
+
+    if (!taskId) {
+        showToast('请先保存任务基本信息后再上传附件', 'error');
+        return;
+    }
+
+    const formData = new FormData();
+    formData.append('file', file);
+
+    try {
+        const response = await fetch(`/tasks/${taskId}/upload`, {
+            method: 'POST',
+            body: formData
+        });
+
+        const result = await response.json();
+
+        if (result.code === 0) {
+            uploadedFiles.push({
+                filename: result.data.filename,
+                original_name: result.data.original_name,
+                is_exists: true
+            });
+            renderFileList();
+            showToast('上传成功', 'success');
+        } else {
+            showToast(result.message, 'error');
+        }
+    } catch (error) {
+        showToast('上传失败，请稍后重试', 'error');
+    }
+}
+
+function renderFileList() {
+    const fileList = document.getElementById('fileList');
+
+    if (uploadedFiles.length === 0) {
+        fileList.innerHTML = '';
+        return;
+    }
+
+    fileList.innerHTML = uploadedFiles.map((file, index) => `
+        <div class="file-item">
+            <i class="fas fa-file"></i>
+            <span class="file-name" title="${file.original_name || file.filename}">${file.original_name || file.filename}</span>
+            <div class="file-actions">
+                <a href="/tasks/attachment/${file.filename}" class="file-btn" title="下载">
+                    <i class="fas fa-download"></i>
+                </a>
+                <button type="button" class="file-btn delete" onclick="removeFile(${index})" title="删除">
+                    <i class="fas fa-trash"></i>
+                </button>
+            </div>
+        </div>
+    `).join('');
+}
+
+function removeFile(index) {
+    uploadedFiles.splice(index, 1);
+    renderFileList();
+}
+
+document.getElementById('taskForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+
+    const taskId = document.getElementById('taskId').value;
+    const dept_id = document.getElementById('dept_id').value;
+    const priority = document.getElementById('priority').value;
+    const description = document.getElementById('description').value;
+    const assignee_id = document.getElementById('assignee_id').value;
+    const estimated_time = document.getElementById('estimated_time').value;
+    const progress_report = document.getElementById('progress_report').value;
+    const status = document.getElementById('status')?.value;
+    const actual_delivery_time = document.getElementById('actual_delivery_time')?.value;
+    const budget_performance = document.getElementById('budget_performance')?.value;
+    const actual_performance = document.getElementById('actual_performance')?.value;
+    const maintenance_performance = document.getElementById('maintenance_performance')?.value;
+    const requirement_confirm = document.getElementById('requirement_confirm')?.value;
+
+    if (!dept_id || !description || priority === '') {
+        showToast('部门、优先级和任务描述不能为空', 'error');
+        return;
+    }
+
+    const formData = new FormData();
+    formData.append('dept_id', parseInt(dept_id));
+    formData.append('priority', parseInt(priority));
+    formData.append('description', description);
+    if (estimated_time) formData.append('estimated_time', estimated_time);
+    if (progress_report) formData.append('progress_report', progress_report);
+    
+    const attachmentStr = uploadedFiles.map(f => f.filename).join(',');
+    if (attachmentStr) formData.append('attachment', attachmentStr);
+
+    if (assignee_id) {
+        formData.append('assignee_id', parseInt(assignee_id));
+    }
+
+    if (status !== undefined) {
+        formData.append('status', parseInt(status));
+    }
+
+    if (actual_delivery_time) {
+        formData.append('actual_delivery_time', actual_delivery_time);
+    }
+    if (budget_performance) {
+        formData.append('budget_performance', budget_performance);
+    }
+    if (actual_performance) {
+        formData.append('actual_performance', actual_performance);
+    }
+    if (maintenance_performance) {
+        formData.append('maintenance_performance', maintenance_performance);
+    }
+    if (requirement_confirm) {
+        formData.append('requirement_confirm', requirement_confirm);
+    }
+
+    // 添加交付文件
+    const deliveryFileInput = document.getElementById('deliveryFileInput');
+    if (deliveryFileInput && deliveryFileInput.files.length > 0) {
+        for (let i = 0; i < deliveryFileInput.files.length; i++) {
+            formData.append('delivery_attachment', deliveryFileInput.files[i]);
+        }
+    }
+
+    const url = taskId ? `/tasks/${taskId}` : '/tasks';
+    const method = taskId ? 'PUT' : 'POST';
+
+    try {
+        const response = await fetch(url, {
+            method,
+            body: formData,
+            credentials: 'include'
+        });
+
+        const result = await response.json();
+
+        if (result.code === 0) {
+            showToast(taskId ? '修改成功' : '创建成功', 'success');
+            setTimeout(() => {
+                window.location.href = '/tasks';
+            }, 1500);
+        } else {
+            showToast(result.message, 'error');
+        }
+    } catch (error) {
+        showToast('操作失败，请稍后重试', 'error');
+    }
+});
+
+async function loadHistory(taskId) {
+    try {
+        const response = await fetch(`/tasks/${taskId}/history`, {
+            credentials: 'include'
+        });
+        const result = await response.json();
+
+        if (result.code === 0) {
+            renderHistory(result.data);
+        } else {
+            document.getElementById('historyList').innerHTML = '<div class="no-history">暂无操作记录</div>';
+        }
+    } catch (error) {
+        console.error('加载历史记录失败:', error);
+        document.getElementById('historyList').innerHTML = '<div class="no-history">加载历史记录失败</div>';
+    }
+}
+
+function renderHistory(history) {
+    const historyList = document.getElementById('historyList');
+
+    if (!history || history.length === 0) {
+        historyList.innerHTML = '<div class="no-history">暂无操作记录</div>';
+        return;
+    }
+
+    const statusMap = {
+        0: '待承接',
+        1: '已承接',
+        2: '进行中',
+        3: '优化中',
+        4: '已完成',
+        5: '已取消',
+        6: '不承接'
+    };
+
+    const actionMap = {
+        'create': '创建任务',
+        'update_field': '修改字段',
+        'update_status': '更新状态',
+        'update_assignee': '更新负责人',
+        'update_content': '更新内容',
+        'update_priority': '更新优先级',
+        'update_attachment': '更新附件',
+        'accept': '承接任务',
+        'complete': '完成任务',
+        'cancel': '取消任务'
+    };
+
+    historyList.innerHTML = history.map(record => {
+        const actionText = actionMap[record.action] || record.action;
+        const timeStr = record.created_at ? formatDateTime(record.created_at) : '';
+        
+        // 状态变更显示
+        const statusChange = record.old_status !== null || record.new_status !== null ? 
+            `<span class="history-status">状态: ${statusMap[record.old_status] || '-'} → ${statusMap[record.new_status] || '-'}</span>` : '';
+        
+        // 字段变更显示（更详细）
+        let fieldChange = '';
+        // 只要有 field_name 就显示，不管 old_value 和 new_value 是否为空
+        if (record.field_name !== undefined && record.field_name !== null) {
+            // 检查是否是批量修改（JSON格式）
+            if (record.field_name === '批量修改' && record.new_value) {
+                try {
+                    const changes = JSON.parse(record.new_value);
+                    fieldChange = changes.map(change => {
+                        const oldVal = change.old_value !== undefined && change.old_value !== null ? change.old_value : '-';
+                        const newVal = change.new_value !== undefined && change.new_value !== null ? change.new_value : '-';
+                        return `
+                            <div class="history-field-change">
+                                <span class="field-name">${change.field_name}</span>
+                                <span class="field-arrow">→</span>
+                                <span class="field-old">${oldVal}</span>
+                                <span class="field-to">→</span>
+                                <span class="field-new">${newVal}</span>
+                            </div>
+                        `;
+                    }).join('');
+                } catch (e) {
+                    // 如果解析失败，显示原始值
+                    fieldChange = `<div class="history-field-change"><span class="field-name">${record.field_name}</span><span class="field-arrow">→</span><span class="field-new">${record.new_value}</span></div>`;
+                }
+            } else {
+                const oldVal = record.old_value !== undefined && record.old_value !== null ? record.old_value : '-';
+                const newVal = record.new_value !== undefined && record.new_value !== null ? record.new_value : '-';
+                fieldChange = `
+                    <div class="history-field-change">
+                        <span class="field-name">${record.field_name}</span>
+                        <span class="field-arrow">→</span>
+                        <span class="field-old">${oldVal}</span>
+                        <span class="field-to">→</span>
+                        <span class="field-new">${newVal}</span>
+                    </div>
+                `;
+            }
+        }
+
+        return `
+            <div class="history-item">
+                <div class="history-header-item">
+                    <span class="history-action">${actionText}</span>
+                    <span class="history-time">${timeStr}</span>
+                </div>
+                <div class="history-info">
+                    <span class="history-operator">操作人：${record.operator_name || record.operator_username || '-'}</span>
+                    ${statusChange}
+                    ${fieldChange}
+                    ${record.comment ? `<div class="history-comment"><label>备注：</label><p>${record.comment}</p></div>` : ''}
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+function formatDateTime(dateStr) {
+    if (!dateStr) return '';
+    const date = new Date(dateStr);
+    return date.toLocaleString('zh-CN', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+    });
+}
+
+function showToast(message, type) {
+    const toast = document.getElementById('toast');
+    toast.textContent = message;
+    toast.className = `toast ${type} show`;
+
+    setTimeout(() => {
+        toast.classList.remove('show');
+    }, 3000);
+}
+</script>
+{% endblock %}

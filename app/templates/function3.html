@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <div class="header">
+        <h2>功能模块3 - 报表中心</h2>
+        <div class="header-actions">
+            <button class="btn btn-primary">
+                <i class="fas fa-download"></i> 导出报表
+            </button>
+            <button class="btn btn-secondary">
+                <i class="fas fa-print"></i> 打印
+            </button>
+        </div>
+    </div>
+
+    <div class="function-container">
+        <div class="function-header">
+            <h3 class="function-title">功能模块3 - 报表中心</h3>
+            <p class="function-description">生成和查看系统各类统计报表和分析报告</p>
+        </div>
+
+        <div class="reports-section">
+            <div class="report-filters">
+                <div class="filter-group">
+                    <label>报表类型:</label>
+                    <select>
+                        <option>销售报表</option>
+                        <option>用户报表</option>
+                        <option>产品报表</option>
+                        <option>财务报表</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label>时间范围:</label>
+                    <select>
+                        <option>今日</option>
+                        <option>本周</option>
+                        <option>本月</option>
+                        <option>本季度</option>
+                        <option>本年</option>
+                    </select>
+                </div>
+
+                <button class="btn btn-primary">生成报表</button>
+            </div>
+
+            <div class="report-preview">
+                <h4>报表预览</h4>
+                <div class="chart-placeholder large">
+                    <i class="fas fa-chart-pie"></i> 报表图表区域
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

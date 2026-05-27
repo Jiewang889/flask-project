@@ -1,0 +1,637 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="form-container">
+    <div class="form-header">
+        <a href="/improvements" class="back-btn">
+            <i class="fas fa-arrow-left"></i>
+        </a>
+        <div class="header-text">
+            <h1>{{ '编辑改进建议' if improvement and improvement.id else '提交改进建议' }}</h1>
+            <p>{{ '修改改进建议信息' if improvement and improvement.id else '提出新的改进建议' }}</p>
+        </div>
+    </div>
+
+    <form id="improvementForm" class="imp-form" enctype="multipart/form-data">
+        <input type="hidden" id="impId" value="{{ improvement.id or '' }}">
+        <input type="hidden" id="taskId" value="{{ improvement.task_id or task_id or '' }}">
+
+        <div class="form-card">
+            <div class="card-section">
+                <div class="section-title">
+                    <i class="fas fa-lightbulb"></i>
+                    <span>建议信息</span>
+                </div>
+                <div class="section-content">
+                    <div class="form-grid">
+                        <div class="form-item">
+                            <label for="task_id">关联任务</label>
+                            <select id="task_id" class="filter-select" name="task_id">
+                                <option value="">无关联任务</option>
+                                {% for task in tasks %}
+                                <option value="{{ task.id }}" {% if (improvement and improvement.task_id == task.id) or (task_id and task_id|int == task.id) %}selected{% endif %}>
+                                    #{{ task.id }} {{ task.description[:40] }}{% if task.description|length > 40 %}...{% endif %}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="form-item">
+                            <label for="category">分类 <span class="required">*</span></label>
+                            <select id="category" required name="category">
+                                <option value="0" {% if not improvement or improvement.category == 0 %}selected{% endif %}>功能改进</option>
+                                <option value="1" {% if improvement and improvement.category == 1 %}selected{% endif %}>性能优化</option>
+                                <option value="2" {% if improvement and improvement.category == 2 %}selected{% endif %}>用户体验</option>
+                                <option value="3" {% if improvement and improvement.category == 3 %}selected{% endif %}>代码质量</option>
+                                <option value="4" {% if improvement and improvement.category == 4 %}selected{% endif %}>安全改进</option>
+                            </select>
+                        </div>
+                        <div class="form-item full-width">
+                            <label for="title">建议标题 <span class="required">*</span></label>
+                            <input type="text" id="title" required value="{{ improvement.title or '' }}" placeholder="请输入建议标题" name="title">
+                        </div>
+                    </div>
+                    <div class="form-item full-width">
+                        <label for="description">详细描述</label>
+                        <textarea id="description" rows="4" placeholder="请详细描述您的改进建议..." name="description">{{ improvement.description or '' }}</textarea>
+                    </div>
+                    <div class="form-item full-width">
+                        <label for="attachment">附件</label>
+                        <div class="upload-area" id="uploadArea">
+                            <input type="file" id="attachment" name="attachment" multiple accept="image/*,.pdf,.doc,.docx,.txt,.zip,.rar" style="display: none;">
+                            <div class="upload-trigger" onclick="document.getElementById('attachment').click()">
+                                <i class="fas fa-upload"></i>
+                                <span>点击上传附件（图片、文档等）</span>
+                            </div>
+                            <div class="upload-hint">支持格式：jpg, png, pdf, doc, docx, txt, zip, rar</div>
+                        </div>
+                        {% if improvement and improvement.attachment %}
+                        <div class="attachment-list">
+                            <label>已上传附件：</label>
+                            <div class="attachment-grid">
+                                {% for att in improvement.attachment.split(',') %}
+                                {% if att %}
+                                <div class="attachment-item">
+                                    {% if att.lower().endswith(('.jpg', '.jpeg', '.png', '.gif')) %}
+                                    <a href="{{ att }}" target="_blank" class="image-link">
+                                        <img src="{{ att }}" alt="附件图片" class="attachment-thumb">
+                                    </a>
+                                    {% else %}
+                                    <a href="{{ att }}" target="_blank" class="file-link">
+                                        {% if att.lower().endswith(('.pdf',)) %}
+                                        <i class="fas fa-file-pdf"></i>
+                                        {% elif att.lower().endswith(('.doc', '.docx')) %}
+                                        <i class="fas fa-file-word"></i>
+                                        {% elif att.lower().endswith(('.zip', '.rar')) %}
+                                        <i class="fas fa-file-archive"></i>
+                                        {% else %}
+                                        <i class="fas fa-file"></i>
+                                        {% endif %}
+                                        <span>{{ att.split('/')[-1] }}</span>
+                                    </a>
+                                    {% endif %}
+                                </div>
+                                {% endif %}
+                                {% endfor %}
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            {% if improvement %}
+            <div class="card-section">
+                <div class="section-title">
+                    <i class="fas fa-user"></i>
+                    <span>处理信息</span>
+                </div>
+                <div class="section-content">
+                    <div class="form-grid">
+                        <div class="form-item">
+                            <label for="assignee_id">负责人</label>
+                            <select id="assignee_id" name="assignee_id">
+                                <option value="">未分配</option>
+                                {% for u in users %}
+                                <option value="{{ u.id }}" {% if improvement and improvement.assignee_id == u.id %}selected{% endif %}>
+                                    {{ u.real_name or u.username }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="form-item">
+                            <label for="status">状态</label>
+                            <select id="status" name="status">
+                                <option value="0" {% if improvement.status == 0 %}selected{% endif %}>待评估</option>
+                                <option value="1" {% if improvement.status == 1 %}selected{% endif %}>已采纳</option>
+                                <option value="2" {% if improvement.status == 2 %}selected{% endif %}>已实施</option>
+                                <option value="3" {% if improvement.status == 3 %}selected{% endif %}>已拒绝</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-item full-width" id="rejectReasonSection" {% if improvement.status != 3 %}style="display: none;"{% endif %}>
+                        <label for="reject_reason">拒绝原因 <span class="required">*</span></label>
+                        <textarea id="reject_reason" rows="3" placeholder="请输入拒绝原因..." name="reject_reason">{{ improvement.reject_reason or '' }}</textarea>
+                    </div>
+                    {% if improvement.status == 3 and improvement.reject_reason %}
+                    <div class="form-item full-width">
+                        <label>拒绝原因：</label>
+                        <p class="reject-reason-text">{{ improvement.reject_reason }}</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            {% if history and history|length > 0 %}
+            <div class="card-section">
+                <div class="section-title">
+                    <i class="fas fa-history"></i>
+                    <span>历史记录</span>
+                </div>
+                <div class="section-content">
+                    <div class="history-list">
+                        {% for record in history %}
+                        <div class="history-item">
+                            <div class="history-header">
+                                <span class="history-action">{{ record.action|replace('create', '创建')|replace('update_status', '更新状态')|replace('update_assignee', '更新负责人')|replace('update_content', '更新内容')|replace('reject', '拒绝') }}</span>
+                                <span class="history-time">{{ record.created_at.strftime('%Y-%m-%d %H:%M:%S') if record.created_at else '-' }}</span>
+                            </div>
+                            <div class="history-info">
+                                <span class="history-operator">操作人：{{ record.operator_name or record.operator_username or '-' }}</span>
+                                {% if record.old_status is not none or record.new_status is not none %}
+                                <span class="history-status">状态变更：{{ '待评估' if record.old_status == 0 else '已采纳' if record.old_status == 1 else '已实施' if record.old_status == 2 else '已拒绝' if record.old_status == 3 else '-' }} → {{ '待评估' if record.new_status == 0 else '已采纳' if record.new_status == 1 else '已实施' if record.new_status == 2 else '已拒绝' if record.new_status == 3 else '-' }}</span>
+                                {% endif %}
+                                {% if record.comment %}
+                                <div class="history-comment">
+                                    <label>备注：</label>
+                                    <p>{{ record.comment }}</p>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+            {% endif %}
+        </div>
+
+        <div class="form-actions">
+            <a href="/improvements" class="btn-cancel">取消</a>
+            <button type="submit" class="btn-submit">
+                <i class="fas fa-save"></i>
+                {{ '保存修改' if improvement and improvement.id else '提交建议' }}
+            </button>
+        </div>
+    </form>
+</div>
+
+<style>
+.form-container {
+    max-width: 600px;
+    margin: 0 auto;
+    padding: 24px;
+}
+
+.form-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.back-btn {
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f0f2f5;
+    border-radius: 8px;
+    color: #6c757d;
+    text-decoration: none;
+    transition: all 0.2s;
+}
+
+.back-btn:hover {
+    background: #e2e8f0;
+    color: #495057;
+}
+
+.header-text h1 {
+    margin: 0 0 4px 0;
+    font-size: 1.4rem;
+    font-weight: 600;
+    color: #1a1f36;
+}
+
+.header-text p {
+    margin: 0;
+    color: #6c757d;
+    font-size: 0.875rem;
+}
+
+.form-card {
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    overflow: hidden;
+}
+
+.card-section {
+    padding: 20px;
+    border-bottom: 1px solid #f0f2f5;
+}
+
+.card-section:last-child {
+    border-bottom: none;
+}
+
+.section-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 1rem;
+    font-weight: 600;
+    color: #1a1f36;
+    margin-bottom: 16px;
+}
+
+.section-title i {
+    color: #f59e0b;
+}
+
+.section-content {
+    padding-left: 26px;
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+}
+
+.form-item {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.form-item.full-width {
+    grid-column: 1 / -1;
+}
+
+.form-item label {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: #555;
+}
+
+.required {
+    color: #f59e0b;
+}
+
+.form-item input,
+.form-item select,
+.form-item textarea {
+    padding: 10px 14px;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    color: #1a1f36;
+    background: #fafbfc;
+    transition: all 0.2s;
+}
+
+.form-item input:focus,
+.form-item select:focus,
+.form-item textarea:focus {
+    outline: none;
+    border-color: #f59e0b;
+    background: white;
+}
+
+.form-item textarea {
+    resize: vertical;
+    min-height: 100px;
+    line-height: 1.5;
+}
+
+.form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 20px;
+}
+
+.btn-cancel {
+    padding: 12px 24px;
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    color: #666;
+    text-decoration: none;
+}
+
+.btn-cancel:hover {
+    background: #f5f5f5;
+}
+
+.btn-submit {
+    padding: 12px 28px;
+    background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+    border: none;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: white;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.btn-submit:hover {
+    transform: translateY(-1px);
+}
+
+@media (max-width: 768px) {
+    .form-container {
+        padding: 16px;
+    }
+    
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .form-actions {
+        flex-direction: column;
+    }
+    
+    .btn-cancel,
+    .btn-submit {
+        width: 100%;
+        justify-content: center;
+    }
+}
+</style>
+
+<style>
+.upload-area {
+    border: 2px dashed #e2e8f0;
+    border-radius: 8px;
+    padding: 20px;
+    text-align: center;
+    transition: all 0.2s;
+}
+
+.upload-area:hover {
+    border-color: #f59e0b;
+    background: #fffbeb;
+}
+
+.upload-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    cursor: pointer;
+    color: #6c757d;
+    font-size: 0.9rem;
+}
+
+.upload-trigger:hover {
+    color: #f59e0b;
+}
+
+.upload-trigger i {
+    font-size: 1.5rem;
+}
+
+.upload-hint {
+    margin-top: 8px;
+    font-size: 0.75rem;
+    color: #9ca3af;
+}
+
+.attachment-list {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid #e2e8f0;
+}
+
+.attachment-list label {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: #555;
+    margin-bottom: 8px;
+}
+
+.attachment-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.attachment-item {
+    display: inline-block;
+}
+
+.attachment-thumb {
+    width: 80px;
+    height: 80px;
+    object-fit: cover;
+    border-radius: 8px;
+    border: 2px solid #e2e8f0;
+    transition: all 0.2s;
+}
+
+.attachment-thumb:hover {
+    border-color: #f59e0b;
+    transform: scale(1.05);
+}
+
+.file-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    background: #f8fafc;
+    border-radius: 6px;
+    text-decoration: none;
+    color: #3b82f6;
+    font-size: 0.85rem;
+}
+
+.file-link:hover {
+    background: #dbeafe;
+}
+
+.file-link i {
+    font-size: 0.85rem;
+}
+
+.image-link {
+    display: inline-block;
+}
+
+.image-link:hover {
+    opacity: 0.8;
+}
+
+.reject-reason-text {
+    padding: 12px;
+    background: #fef2f2;
+    border-radius: 8px;
+    color: #991b1b;
+    margin: 0;
+    border-left: 3px solid #dc2626;
+}
+
+.history-list {
+    max-height: 400px;
+    overflow-y: auto;
+}
+
+.history-item {
+    padding: 16px;
+    background: #f8fafc;
+    border-radius: 8px;
+    margin-bottom: 12px;
+    border: 1px solid #e2e8f0;
+}
+
+.history-item:last-child {
+    margin-bottom: 0;
+}
+
+.history-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.history-action {
+    font-weight: 600;
+    color: #1e293b;
+    padding: 4px 12px;
+    background: #e0e7ff;
+    border-radius: 20px;
+    font-size: 0.85rem;
+}
+
+.history-time {
+    font-size: 0.8rem;
+    color: #9ca3af;
+}
+
+.history-info {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    font-size: 0.9rem;
+}
+
+.history-operator,
+.history-status {
+    color: #64748b;
+}
+
+.history-comment {
+    width: 100%;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid #e2e8f0;
+}
+
+.history-comment label {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: #64748b;
+    margin-bottom: 4px;
+}
+
+.history-comment p {
+    margin: 0;
+    color: #1e293b;
+    padding: 8px;
+    background: #fff;
+    border-radius: 6px;
+    border: 1px solid #e2e8f0;
+}
+</style>
+
+<script>
+// 状态变化时显示/隐藏拒绝原因输入框
+document.getElementById('status')?.addEventListener('change', function(e) {
+    const rejectSection = document.getElementById('rejectReasonSection');
+    if (rejectSection) {
+        if (e.target.value == 3) {
+            rejectSection.style.display = 'block';
+            document.getElementById('reject_reason').required = true;
+        } else {
+            rejectSection.style.display = 'none';
+            document.getElementById('reject_reason').required = false;
+        }
+    }
+});
+
+document.getElementById('improvementForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    const title = document.getElementById('title').value;
+    
+    if (!title) {
+        alert('建议标题不能为空');
+        return;
+    }
+    
+    // 检查拒绝原因
+    const status = document.getElementById('status')?.value;
+    if (status == 3) {
+        const rejectReason = document.getElementById('reject_reason')?.value?.trim();
+        if (!rejectReason) {
+            alert('拒绝原因不能为空');
+            return;
+        }
+    }
+    
+    const formData = new FormData(this);
+    
+    const impId = document.getElementById('impId').value;
+    const url = impId ? `/improvements/${impId}` : '/improvements';
+    const method = impId ? 'PUT' : 'POST';
+    
+    try {
+        const response = await fetch(url, {
+            method,
+            body: formData
+        });
+        
+        const result = await response.json();
+        
+        if (result.code === 0) {
+            alert(impId ? '修改成功' : '提交成功');
+            window.location.href = '/improvements';
+        } else {
+            alert(result.message);
+        }
+    } catch (error) {
+        alert('操作失败，请稍后重试');
+    }
+});
+
+// 文件选择时显示文件名提示
+document.getElementById('attachment').addEventListener('change', function(e) {
+    const files = e.target.files;
+    if (files && files.length > 0) {
+        const names = Array.from(files).map(f => f.name).join(', ');
+        alert(`已选择 ${files.length} 个文件: ${names}`);
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>游戏订单数据报表</title>
+    <meta charset="UTF-8">
+    <!-- 引入CSS和JS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/game_screenshot.css') }}">
+    <script src="{{ url_for('static', filename='js/game_screenshot.js') }}"></script>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>游戏订单数据报表</h1>
+            <p>实时数据分析和可视化</p>
+        </div>
+
+        <div class="filters">
+            <div class="filter-group">
+                <label for="startDate">开始日期</label>
+                <input type="date" id="startDate">
+            </div>
+
+            <div class="filter-group">
+                <label for="endDate">结束日期</label>
+                <input type="date" id="endDate">
+            </div>
+
+            <div class="filter-group">
+                <label for="gameCodes">游戏类型</label>
+                <select id="gameCodes">
+                    <option value="">请选择游戏</option>
+                    <!-- 动态填充 -->
+                </select>
+                <div id="gameCodesTags" class="filter-tags"></div>
+            </div>
+
+            <div class="filter-group">
+                <label for="failReasons">执行结果</label>
+                <select id="failReasons">
+                    <option value="">请选择执行结果</option>
+                    <!-- 动态填充 -->
+                </select>
+                <div id="failReasonsTags" class="filter-tags"></div>
+            </div>
+
+            <div class="filter-group">
+                <label for="machineIds">执行机器</label>
+                <select id="machineIds">
+                    <option value="">请选择机器</option>
+                    <!-- 动态填充 -->
+                </select>
+                <div id="machineIdsTags" class="filter-tags"></div>
+            </div>
+        </div>
+
+        <div class="buttons">
+            <button class="btn" onclick="loadData()">查询</button>
+            <button class="btn" onclick="resetFilters()">重置筛选</button>
+            <button class="btn" onclick="exportChart()">导出图表</button>
+        </div>
+
+        <div id="loading" class="loading" style="display: none;">
+            <p>正在生成报表，请稍候...</p>
+        </div>
+
+        <div id="dashboard">
+            <!-- 报表内容将在这里动态加载 -->
+        </div>
+    </div>
+</body>
+</html>
